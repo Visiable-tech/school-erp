@@ -28,7 +28,7 @@ class DashboardController extends Controller
 
     private function scoped(string $table, int $schoolId)
     {
-        return DB::table($table)->where('school_id', $schoolId);
+        return DB::table($table)->where($table . '.school_id', $schoolId);
     }
 
     public function index(\Illuminate\Http\Request $request)
@@ -164,7 +164,7 @@ class DashboardController extends Controller
         $year = $request->filled('year_id') ? $years->firstWhere('id', (int)$request->query('year_id')) : $years->first();
         abort_if($request->filled('year_id') && !$year, 404);
         $id = $year->id ?? 0;
-        $en = $this->scoped('student_enrollments', $school)->where('academic_year_id',$id)->where('status',1)->where('enrollment_status','active');
+        $en = $this->scoped('student_enrollments', $school)->where('student_enrollments.academic_year_id',$id)->where('student_enrollments.status',1)->where('student_enrollments.enrollment_status','active');
         $students = (clone $en)->distinct()->count('student_id');
         $classes = (clone $en)->distinct()->count('school_class_id');
         $sections = (clone $en)->select('school_class_id','section_id')->distinct()->get()->count();

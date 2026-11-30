@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -24,3 +23,4 @@ Route::prefix('student')
 require __DIR__.'/teacher_api.php';
 require __DIR__.'/student_academic_api.php';
 require __DIR__.'/teacher_classwork_notice_api.php';
+require __DIR__.'/student_notice_api.php';

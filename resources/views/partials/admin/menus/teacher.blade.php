@@ -1,228 +1,35 @@
-{{-- TEACHER PORTAL - uses the existing ERP sidebar styling --}}
-
-
-        @php
-            $teacherPortalOpen = request()->routeIs(
-                'teacher.*',
-                'teacher-assignments.*'
-            );
-
-            $canManageTeacherAssignments =
-                auth()->user()?->can('teacher-assignment.view') ?? false;
-
-            $canAccessTeacherPortal =
-                auth()->user()?->hasAnyRole(['Teacher', 'Super Admin'])
-                ?? false;
-            $canAccessStudentNotices =
-                (auth()->user()?->hasAnyRole(['Teacher', 'Admin', 'Super Admin']) ?? false)
-                && \Illuminate\Support\Facades\Route::has('teacher.student-notices.index');
-            $studentNoticeOpen = request()->routeIs('teacher.student-notices.*');
-        @endphp
-
-        @if($canAccessTeacherPortal || $canManageTeacherAssignments || $canAccessStudentNotices)
-
-            <div class="menu-title">
-                Teacher Portal
-            </div>
-
-            <a data-bs-toggle="collapse"
-            href="#teacherPortalMenu"
-            role="button"
-            aria-expanded="{{ $teacherPortalOpen ? 'true' : 'false' }}"
-            aria-controls="teacherPortalMenu"
-            class="{{ $teacherPortalOpen ? 'active' : '' }}">
-
-                <i class="bi bi-person-workspace"></i>
-
-                <span class="flex-grow-1">
-                    Teacher Portal
-                </span>
-
-                <i class="bi bi-chevron-down sidebar-arrow"></i>
-            </a>
-
-            <div class="collapse {{ $teacherPortalOpen ? 'show' : '' }}"
-                id="teacherPortalMenu">
-
-                <div class="sidebar-submenu">
-
-                    {{-- Teacher Dashboard --}}
-                    @if($canAccessTeacherPortal)
-                        <a href="{{ route('teacher.dashboard') }}"
-                        class="{{ request()->routeIs('teacher.dashboard') ? 'active' : '' }}">
-                            <i class="bi bi-speedometer2 me-2"></i>
-                            Dashboard
-                        </a>
-
-                        {{-- My Profile --}}
-                        <a href="{{ route('teacher.profile') }}"
-                        class="{{ request()->routeIs('teacher.profile') ? 'active' : '' }}">
-                            <i class="bi bi-person me-2"></i>
-                            My Profile
-                        </a>
-
-                        {{-- Student List --}}
-                        <a href="{{ route('teacher.students') }}"
-                        class="{{ request()->routeIs('teacher.students') ? 'active' : '' }}">
-                            <i class="bi bi-people me-2"></i>
-                            Student List
-                        </a>
-                    @endif
-
-                    {{-- Phase 3: Teacher Attendance --}}
-                    @if($canAccessTeacherPortal)
-                        <a href="{{ route('teacher.attendance.index') }}"
-                           class="{{ request()->routeIs('teacher.attendance.index') ? 'active' : '' }}">
-                            <i class="bi bi-calendar-check me-2"></i>
-                            Day Wise Attendance
-                        </a>
-                        <a href="{{ route('teacher.attendance.report') }}"
-                           class="{{ request()->routeIs('teacher.attendance.report') ? 'active' : '' }}">
-                            <i class="bi bi-bar-chart me-2"></i>
-                            Monthly Attendance Report
-                        </a>
-                    @endif
-
-                    {{-- Phase 4: Attendance Reports --}}
-                    @if($canAccessTeacherPortal)
-                        <a href="{{ route('teacher.attendance.reports', ['report'=>'detail']) }}" class="{{ request()->routeIs('teacher.attendance.reports') && request()->route('report')==='detail' ? 'active' : '' }}"><i class="bi bi-list-check me-2"></i> Attendance Detail Report</a>
-                        <a href="{{ route('teacher.attendance.reports', ['report'=>'percentage']) }}" class="{{ request()->routeIs('teacher.attendance.reports') && request()->route('report')==='percentage' ? 'active' : '' }}"><i class="bi bi-percent me-2"></i> Percentage Report</a>
-                        <a href="{{ route('teacher.attendance.reports', ['report'=>'absentees']) }}" class="{{ request()->routeIs('teacher.attendance.reports') && request()->route('report')==='absentees' ? 'active' : '' }}"><i class="bi bi-person-x me-2"></i> Regular Absentees</a>
-                    @endif
-
-                    {{-- Teacher Assignment Management --}}
-                    @can('teacher-assignment.view')
-                        <a href="{{ route('teacher-assignments.index') }}"
-                        class="{{ request()->routeIs('teacher-assignments.*') ? 'active' : '' }}">
-
-                            <i class="bi bi-diagram-3 me-2"></i>
-                            Teacher Assignments
-                        </a>
-                    @endcan
-
-                    {{-- Add INSIDE the existing Teacher Portal .sidebar-submenu. Do not replace your sidebar. --}}
-                    <a href="{{ route('teacher.period-attendance.index') }}" class="{{ request()->routeIs('teacher.period-attendance.*') ? 'active' : '' }}"><i class="bi bi-calendar-check me-2"></i> Period Wise Attendance</a>
-                    <a href="{{ route('teacher.student-leaves.index') }}" class="{{ request()->routeIs('teacher.student-leaves.*') ? 'active' : '' }}"><i class="bi bi-calendar-x me-2"></i> Student Leaves</a>
-
-                    {{-- Paste INSIDE the existing Teacher Portal submenu. Do not replace the whole sidebar. --}}
-                    @if(auth()->user()?->hasAnyRole(['Teacher','Super Admin','Admin']))
-                    <a href="{{ route('teacher.classwork.index') }}" class="{{ request()->routeIs('teacher.classwork.*')?'active':'' }}"><i class="bi bi-journal-text me-2"></i> Classwork / Assignments</a>
-                    @endif
-                    {{-- Include 'teacher.classwork.*' in $teacherPortalOpen and ensure parent visibility includes Admin with permission. --}}
-
-                    {{-- Merge inside your existing Teacher Portal sidebar submenu; DO NOT replace sidebar.blade.php --}}
-                    @if(auth()->user()?->hasAnyRole(['Teacher','Super Admin','Admin']))
-                    @php $teacherExamOpen = request()->routeIs('teacher.examination.*'); @endphp
-                    <a data-bs-toggle="collapse" href="#teacherExaminationMenu" aria-expanded="{{ $teacherExamOpen ? 'true':'false' }}" class="{{ $teacherExamOpen ? 'active':'' }}"><i class="bi bi-journal-check me-2"></i><span class="flex-grow-1">Examination</span><i class="bi bi-chevron-down sidebar-arrow"></i></a>
-                    <div id="teacherExaminationMenu" class="collapse {{ $teacherExamOpen ? 'show':'' }}"><div class="sidebar-submenu">
-                    <a href="{{ route('teacher.examination.index') }}" class="{{ request()->routeIs('teacher.examination.index','teacher.examination.create','teacher.examination.marks','teacher.examination.marks.save') ? 'active':'' }}">Assessment Activities</a>
-                    <a href="{{ route('teacher.examination.remarks') }}" class="{{ request()->routeIs('teacher.examination.remarks','teacher.examination.remarks.save') ? 'active':'' }}">Term Wise Remarks</a>
-                    </div></div>
-                    @endif
-
-                    @if(auth()->user()?->hasAnyRole(['Teacher','Super Admin','Admin']))
-                    <a href="{{ route('teacher.examination.health') }}" class="{{ request()->routeIs('teacher.examination.health*') ? 'active' : '' }}">Student Health Record</a>
-                    <a href="{{ route('teacher.examination.skills') }}" class="{{ request()->routeIs('teacher.examination.skills*') ? 'active' : '' }}">Skill Descriptors</a>
-                    <a href="{{ route('teacher.examination.student-reports') }}" class="{{ request()->routeIs('teacher.examination.student-reports') ? 'active' : '' }}">Student Wise Reports</a>
-                    @endif
-
-                    @php $communicationOpen = request()->routeIs('teacher.communication.*'); @endphp
-                    <a data-bs-toggle="collapse" href="#teacherCommunicationMenu" role="button"
-                    aria-expanded="{{ $communicationOpen ? 'true' : 'false' }}"
-                    class="{{ $communicationOpen ? 'active' : '' }}">
-                    <i class="bi bi-chat-left-text me-2"></i><span class="flex-grow-1">Communication</span>
-                    <i class="bi bi-chevron-down sidebar-arrow"></i>
-                    </a>
-                    <div id="teacherCommunicationMenu" class="collapse {{ $communicationOpen ? 'show' : '' }}">
-                    <div class="sidebar-submenu">
-                    <a href="{{ route('teacher.communication.inbox') }}" class="{{ request()->routeIs('teacher.communication.inbox','teacher.communication.message') ? 'active':'' }}">Inbox</a>
-                    <a href="{{ route('teacher.communication.sent') }}" class="{{ request()->routeIs('teacher.communication.sent') ? 'active':'' }}">Sent</a>
-                    <a href="{{ route('teacher.communication.compose') }}" class="{{ request()->routeIs('teacher.communication.compose') ? 'active':'' }}">Compose</a>
-                    <a href="{{ route('teacher.communication.notices','circular') }}">Circulars</a>
-                    <a href="{{ route('teacher.communication.notices','newsletter') }}">News Letters</a>
-                    <a href="{{ route('teacher.communication.notices','broadcast') }}">Class Broadcasts</a>
-                    <a href="{{ route('teacher.communication.remarks') }}">Student Remarks / My Remarks</a>
-                    </div>
-                    </div>
-
-                    {{-- Student Notice Management --}}
-                    @if($canAccessStudentNotices)
-                        <a data-bs-toggle="collapse" href="#studentNoticeMenu" role="button"
-                           aria-expanded="{{ $studentNoticeOpen ? 'true' : 'false' }}"
-                           aria-controls="studentNoticeMenu"
-                           class="{{ $studentNoticeOpen ? 'active' : '' }}">
-                            <i class="bi bi-megaphone me-2"></i>
-                            <span class="flex-grow-1">Notice Management</span>
-                            <i class="bi bi-chevron-down sidebar-arrow"></i>
-                        </a>
-                        <div id="studentNoticeMenu" class="collapse {{ $studentNoticeOpen ? 'show' : '' }}">
-                            <div class="sidebar-submenu">
-                                <a href="{{ route('teacher.student-notices.index') }}"
-                                   class="{{ request()->routeIs('teacher.student-notices.index', 'teacher.student-notices.show') ? 'active' : '' }}">
-                                    <i class="bi bi-list-ul me-2"></i> Notice Dashboard
-                                </a>
-                                
-                                    @if(\Illuminate\Support\Facades\Route::has('teacher.student-notices.create'))
-                                        <a href="{{ route('teacher.student-notices.create') }}"
-                                           class="{{ request()->routeIs('teacher.student-notices.create') ? 'active' : '' }}">
-                                            <i class="bi bi-plus-circle me-2"></i> Create Notice
-                                        </a>
-                                    @endif
-                                
-                            </div>
-                        </div>
-                    @endif
-
-                    @php $teacherLibraryOpen = request()->routeIs('teacher.library.*'); @endphp
-                    <a data-bs-toggle="collapse" href="#teacherLibraryMenu" role="button" aria-expanded="{{ $teacherLibraryOpen ? 'true':'false' }}">Library</a>
-                    <div class="collapse {{ $teacherLibraryOpen ? 'show':'' }}" id="teacherLibraryMenu">
-                    <div class="sidebar-submenu">
-                    <a href="{{ route('teacher.library.issued') }}">Issued Resources</a>
-                    <a href="{{ route('teacher.library.history') }}">Issue/Return History</a>
-                    <a href="{{ route('teacher.library.search') }}">Search In Library</a>
-                    @hasanyrole('Admin|Super Admin')
-                    <a href="{{ route('teacher.library.catalog') }}">Manage Catalog</a>
-                    <a href="{{ route('teacher.library.issue') }}">Issue Resource</a>
-                    @endhasanyrole
-                    </div>
-                    </div>
-
-                    {{-- Merge INSIDE your existing Teacher Portal sidebar submenu. --}}
-                    <a href="{{ route('teacher.performance.self') }}" class="{{ request()->routeIs('teacher.performance.self')?'active':'' }}">Self Assessment</a>
-                    @hasanyrole('Admin|Super Admin')
-                    <a href="{{ route('teacher.performance.team') }}" class="{{ request()->routeIs('teacher.performance.team')?'active':'' }}">Team's Assessment</a>
-                    @endhasanyrole
-                    {{-- Parent Teacher Portal open-state must include 'teacher.performance.*'. --}}
-
-                    {{-- Phase 16: E-Learning --}}
-                    @if(\Illuminate\Support\Facades\Route::has('teacher.learning.resources'))
-                    <a href="{{ route('teacher.learning.resources') }}" class="{{ request()->routeIs('teacher.learning.resources') ? 'active' : '' }}"><i class="bi bi-book me-2"></i> E-Learning Resources</a>
-                    @endif
-                    @if(\Illuminate\Support\Facades\Route::has('teacher.learning.instructions'))
-                    <a href="{{ route('teacher.learning.instructions') }}" class="{{ request()->routeIs('teacher.learning.instructions') ? 'active' : '' }}"><i class="bi bi-info-circle me-2"></i> Teacher Instructions</a>
-                    @endif
-                    @if(\Illuminate\Support\Facades\Route::has('teacher.learning.announcements'))
-                    <a href="{{ route('teacher.learning.announcements') }}" class="{{ request()->routeIs('teacher.learning.announcements') ? 'active' : '' }}"><i class="bi bi-megaphone me-2"></i> Teacher Announcements</a>
-                    @endif
-
-                    {{-- Phase 17: Timetable, Substitutions and Lessons --}}
-                    @if(\Illuminate\Support\Facades\Route::has('teacher.schedule.timetable'))
-                    <a href="{{ route('teacher.schedule.timetable') }}" class="{{ request()->routeIs('teacher.schedule.timetable*') ? 'active' : '' }}"><i class="bi bi-calendar-week me-2"></i> Teacher Timetable</a>
-                    @endif
-                    @if(\Illuminate\Support\Facades\Route::has('teacher.schedule.substitutions'))
-                    <a href="{{ route('teacher.schedule.substitutions') }}" class="{{ request()->routeIs('teacher.schedule.substitutions*') ? 'active' : '' }}"><i class="bi bi-arrow-left-right me-2"></i> Substitutions</a>
-                    @endif
-                    @if(\Illuminate\Support\Facades\Route::has('teacher.schedule.lessons'))
-                    <a href="{{ route('teacher.schedule.lessons') }}" class="{{ request()->routeIs('teacher.schedule.lessons*') ? 'active' : '' }}"><i class="bi bi-journal-bookmark me-2"></i> Lesson Planning</a>
-                    @endif
-
-                    {{-- Insert within existing Teacher Portal sidebar submenu. Add teacher.operations.* to menu open patterns. --}}
-                    <a href="{{ route('teacher.operations.gallery') }}">Image Gallery</a>
-                    <a href="{{ route('teacher.operations.inventory') }}">Inventory</a>
-                    <a href="{{ route('teacher.operations.tickets') }}">Tickets / Tasks</a>
-
-
-                </div>
-            </div>
-
-        @endif
+@php
+$tpUser=auth()->user(); $tpAccess=$tpUser?->hasAnyRole(['Teacher','Admin','Super Admin']) ?? false; $tpCore=$tpUser?->hasAnyRole(['Teacher','Super Admin']) ?? false; $tpAdmin=$tpUser?->hasAnyRole(['Admin','Super Admin']) ?? false;
+$tpGroups=[
+ ['My Classes & Students','people', [['teacher.students','My Students',[],$tpCore],['teacher-assignments.index','Teacher Assignments',[],$tpUser?->can('teacher-assignment.view')]]],
+ ['Class Attendance','calendar-check',[['teacher.attendance.index','Day Wise Attendance',[],$tpCore],['teacher.period-attendance.index','Period Wise Attendance',[],$tpCore],['teacher.student-leaves.index','Student Leaves',[],$tpCore]]],
+ ['Homework & Classwork','journal-text',[['teacher.classwork.index','Classwork / Homework'],['teacher.classwork.create','Create Work',[],$tpCore]]],
+ ['Lesson Plan & Academic Plan','journal-bookmark',[['teacher.schedule.lessons','Lesson Planning'],['teacher.schedule.timetable','Teacher Timetable'],['teacher.schedule.substitutions','Substitutions']]],
+ ['LMS Content & Resources','book',[['teacher.learning.resources','E-Learning Resources'],['teacher.learning.instructions','Teacher Instructions'],['teacher.library.search','Search Library'],['teacher.library.issued','Issued Resources'],['teacher.library.history','Issue / Return History'],['teacher.library.catalog','Manage Catalog',[],$tpAdmin],['teacher.library.issue','Issue Resource',[],$tpAdmin]]],
+ ['Assessments & Marks','clipboard-check',[['teacher.examination.index','Assessment Activities'],['teacher.examination.create','Create Assessment'],['teacher.examination.remarks','Term Wise Remarks']]],
+ ['Student & Parent Communication','chat-dots',[['teacher.student-notices.index','Notice Dashboard'],['teacher.student-notices.create','Create Notice'],['teacher.communication.inbox','Inbox'],['teacher.communication.sent','Sent'],['teacher.communication.compose','Compose'],['teacher.communication.notices','Circulars',['type'=>'circular']],['teacher.communication.notices','Newsletters',['type'=>'newsletter']],['teacher.communication.notices','Class Broadcasts',['type'=>'broadcast']],['teacher.communication.remarks','Student Remarks']]],
+ ['Academic Reports & Analytics','graph-up',[['teacher.attendance.report','Monthly Attendance',[],$tpCore],['teacher.attendance.reports','Attendance Detail',['report'=>'detail'],$tpCore],['teacher.attendance.reports','Percentage Report',['report'=>'percentage'],$tpCore],['teacher.attendance.reports','Regular Absentees',['report'=>'absentees'],$tpCore],['teacher.examination.student-reports','Student Wise Reports']]],
+ ['Events & Calendar','calendar-event',[['school-calendar.index','School Calendar',[],$tpUser?->can('calendar.view')],['teacher.learning.announcements','Announcements']]],
+ ['Co-Scholastic & Activities','award',[['teacher.examination.skills','Skill Descriptors'],['teacher.operations.gallery','Image Gallery']]],
+ ['Student Support & Remedial','heart-pulse',[['teacher.examination.health','Student Health Record'],['teacher.operations.tickets','Tickets / Tasks'],['teacher.operations.inventory','Inventory Requests']]],
+ ['My Profile & Documents','person-vcard',[['teacher.profile','My Profile',[],$tpCore],['teacher.performance.self','Self Assessment'],['teacher.performance.team','Team Assessment',[],$tpAdmin]]]
+];
+@endphp
+@if($tpAccess || ($tpUser?->can('teacher-assignment.view') ?? false))
+<div class="menu-title">Teacher Portal (LMS)</div>
+<div class="tp-sidebar-menu">
+@if($tpCore && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))<a href="{{ route('teacher.dashboard') }}" class="{{ request()->routeIs('teacher.dashboard')?'active':'' }}"><i class="bi bi-speedometer2"></i><span>Teacher Dashboard</span></a>@endif
+@foreach($tpGroups as $idx=>[$label,$icon,$entries])
+@php
+$entries=collect($entries)->filter(fn($e)=>($e[3]??$tpAccess) && \Illuminate\Support\Facades\Route::has($e[0]));
+$active=fn($e)=>request()->routeIs($e[0]) && collect($e[2]??[])->every(fn($v,$k)=>(string)request()->route($k)===(string)$v);
+$open=$entries->contains($active); $menuId='tpLmsGroup'.$idx;
+@endphp
+@if($entries->isNotEmpty())
+<a data-bs-toggle="collapse" href="#{{ $menuId }}" role="button" aria-expanded="{{ $open?'true':'false' }}" aria-controls="{{ $menuId }}" class="{{ $open?'active':'' }}"><i class="bi bi-{{ $icon }}"></i><span class="flex-grow-1">{{ $label }}</span><i class="bi bi-chevron-down sidebar-arrow"></i></a>
+<div id="{{ $menuId }}" class="collapse {{ $open?'show':'' }}"><div class="sidebar-submenu">@foreach($entries as $e)<a href="{{ route($e[0],$e[2]??[]) }}" class="{{ $active($e)?'active':'' }}">{{ $e[1] }}</a>@endforeach</div></div>
+@endif
+@endforeach
+</div>
+@endif
+<style>.tp-sidebar-menu>a{font-size:13px;gap:8px}.tp-sidebar-menu>a.active{background:linear-gradient(90deg,#39c96a,#c6f7d5)!important;color:#073a22!important;border-radius:7px}.tp-sidebar-menu .sidebar-submenu a{font-size:12px}</style>

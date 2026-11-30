@@ -1,0 +1,3 @@
+<div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-outline-success" href="{{ route('inventory-store.dashboard') }}">Dashboard</a>@foreach(['categories','locations','vendors','items'] as $k)<a class="btn btn-outline-success" href="{{ route('inventory-store.master',$k) }}">{{ ucfirst($k) }}</a>@endforeach @foreach(['inward','outward','transfer'] as $k)<a class="btn btn-outline-success" href="{{ route('inventory-store.stock',$k) }}">Stock {{ ucfirst($k) }}</a>@endforeach<a class="btn btn-outline-success" href="{{ route('inventory-store.ledger') }}">Stock Ledger</a></div>
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger">{{ implode(' | ',$errors->all()) }}</div>@endif

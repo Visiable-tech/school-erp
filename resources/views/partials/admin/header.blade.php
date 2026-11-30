@@ -89,8 +89,11 @@
 @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.learning.resources'))
 <a class="dropdown-item" href="{{ route('teacher.learning.resources') }}"><i class="bi bi-mortarboard me-2"></i>E-Learning</a>
 @endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.operations.inventory'))
-<a class="dropdown-item" href="{{ route('teacher.operations.inventory') }}"><i class="bi bi-box-seam me-2"></i>Inventory Management</a>
+@if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
+<a class="dropdown-item" href="{{ route('inventory-store.dashboard') }}"><i class="bi bi-box-seam me-2"></i>Inventory &amp; Store Management</a>
+@endif
+        @if((auth()->user()?->hasAnyRole(['Teacher'])) && !(auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('teacher.operations.inventory'))
+<a class="dropdown-item" href="{{ route('teacher.operations.inventory') }}"><i class="bi bi-box-seam me-2"></i>Teacher Inventory</a>
 @endif
 @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.operations.tickets'))
 <a class="dropdown-item" href="{{ route('teacher.operations.tickets') }}"><i class="bi bi-ticket me-2"></i>Ticketing / Tasks</a>

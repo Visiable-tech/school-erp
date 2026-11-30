@@ -1,0 +1,38 @@
+<?php
+namespace App\Http\Controllers;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+class InventoryStoreController extends Controller {
+ private function school(){ $id=auth()->user()->school_id; abort_unless($id,403); return $id; }
+ private function q($table){return DB::table('inv_'.$table)->where('school_id',$this->school());}
+ private function kind($kind){abort_unless(in_array($kind,['categories','locations','vendors','items']),404);}
+ private function type($type){abort_unless(in_array($type,['inward','outward','transfer']),404);}
+ private function exists($table){return Rule::exists('inv_'.$table,'id')->where('school_id',$this->school());}
+ public function dashboard(Request $r){
+ $school=$this->school(); $years=DB::table('academic_years')->where('school_id',$school)->orderByDesc('start_date')->get();
+ $locations=$this->q('locations')->orderBy('name')->get();
+ $d=$r->validate(['year_id'=>['nullable',Rule::exists('academic_years','id')->where('school_id',$school)],'location_id'=>['nullable',$this->exists('locations')],'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d|after_or_equal:from']);
+ $year=$years->firstWhere('id',$d['year_id']??null)??$years->firstWhere('is_current',1)??$years->first(); $loc=$d['location_id']??null;
+ $from=$d['from']??($year && !now()->between(\Carbon\Carbon::parse($year->start_date)->startOfDay(),\Carbon\Carbon::parse($year->end_date)->endOfDay())?$year->start_date:now()->startOfMonth()->toDateString());
+ $to=$d['to']??($year && $from===$year->start_date?$year->end_date:now()->toDateString());
+ $balances=$this->q('balances')->when($loc,fn($q)=>$q->where('location_id',$loc));
+ $value=(clone $balances)->sum(DB::raw('quantity * unit_cost')); $items=$loc?(clone $balances)->where('quantity','>',0)->distinct()->count('item_id'):$this->q('items')->count();
+ $stock=DB::table('inv_items as i')->join('inv_categories as c','c.id','=','i.category_id')->leftJoin('inv_balances as b',function($j)use($school,$loc){$j->on('b.item_id','=','i.id')->where('b.school_id',$school);if($loc)$j->where('b.location_id',$loc);})->where('i.school_id',$school)->where('c.school_id',$school)->select('i.id','i.name','i.reorder_level','c.name as category',DB::raw('COALESCE(SUM(b.quantity),0) as available'),DB::raw('COALESCE(SUM(b.quantity*b.unit_cost),0) as value'))->groupBy('i.id','i.name','i.reorder_level','c.name')->get();
+ $low=$stock->filter(fn($x)=>$x->available<$x->reorder_level)->sortBy('available'); $categories=$stock->groupBy('category')->map(fn($g)=>$g->sum('value'))->sortDesc();
+ $moves=$this->q('movements')->when($loc,fn($q)=>$q->where('location_id',$loc)); $today=(clone $moves)->whereDate('created_at',today());
+ $in=(clone $today)->where('type','inward')->sum(DB::raw('quantity * unit_cost')); $out=(clone $today)->where('type','outward')->sum(DB::raw('quantity * unit_cost'));
+ $period=(clone $moves)->whereBetween('created_at',[$from.' 00:00:00',$to.' 23:59:59']);
+ $trend=(clone $period)->selectRaw("DATE_FORMAT(created_at,'%Y-%m') as month, SUM(CASE WHEN type='inward' THEN quantity*unit_cost ELSE 0 END) as inward, SUM(CASE WHEN type='outward' THEN quantity*unit_cost ELSE 0 END) as outward")->groupBy('month')->orderBy('month')->get();
+ $recent=$this->movementQuery()->when($loc,fn($q)=>$q->where('m.location_id',$loc))->whereBetween('m.created_at',[$from.' 00:00:00',$to.' 23:59:59'])->latest('m.id')->limit(8)->get();
+ $transfers=(clone $period)->where('type','transfer-out')->count(); $issues=(clone $period)->where('type','outward')->count();
+ return view('inventory.dashboard',compact('value','items','low','in','out','recent','years','year','locations','loc','from','to','categories','trend','stock','transfers','issues'));
+ }
+ public function master($kind){$this->kind($kind);$rows=$this->q($kind)->latest('id')->paginate(25);$categories=$this->q('categories')->orderBy('name')->get();return view('inventory.master',compact('kind','rows','categories'));}
+ public function saveMaster(Request $r,$kind){$this->kind($kind);$rules=['name'=>'required|string|max:190'];if($kind==='items')$rules+=['sku'=>['required','string','max:100',Rule::unique('inv_items')->where('school_id',$this->school())],'category_id'=>['required',$this->exists('categories')],'unit'=>'required|string|max:30','reorder_level'=>'required|numeric|min:0|max:99999999'];if($kind!=='items')$rules['name']=['required','string','max:190',Rule::unique('inv_'.$kind)->where('school_id',$this->school())];$d=$r->validate($rules);DB::table('inv_'.$kind)->insert($d+['school_id'=>$this->school(),'created_at'=>now(),'updated_at'=>now()]);return back()->with('success','Saved successfully.');}
+ public function stock($type){$this->type($type);$items=$this->q('items')->orderBy('name')->get();$locations=$this->q('locations')->orderBy('name')->get();return view('inventory.stock',compact('type','items','locations'));}
+ public function postStock(Request $r,$type){$this->type($type);$d=$r->validate(['item_id'=>['required',$this->exists('items')],'location_id'=>['required',$this->exists('locations')],'destination_id'=>['required_if:operation,transfer','nullable','different:location_id',$this->exists('locations')],'quantity'=>'required|numeric|min:0.001|max:99999999|decimal:0,3','unit_cost'=>'nullable|numeric|min:0|max:99999999|decimal:0,4','remarks'=>'nullable|string|max:255']);if($type==='transfer'&&empty($d['destination_id']))throw ValidationException::withMessages(['destination_id'=>'Select destination.']);if($type==='inward'&&!isset($d['unit_cost']))throw ValidationException::withMessages(['unit_cost'=>'Enter unit cost.']);DB::transaction(function()use($d,$type){$school=$this->school();$locations=[$d['location_id']];if($type==='transfer')$locations[]=$d['destination_id'];sort($locations);$locked=[];foreach($locations as $loc){$key=['school_id'=>$school,'item_id'=>$d['item_id'],'location_id'=>$loc];DB::table('inv_balances')->insertOrIgnore($key+['quantity'=>0,'unit_cost'=>0,'created_at'=>now(),'updated_at'=>now()]);$locked[$loc]=DB::table('inv_balances')->where($key)->lockForUpdate()->first();}$source=$locked[$d['location_id']];$qty=(float)$d['quantity'];$cost=$type==='inward'?(float)$d['unit_cost']:(float)$source->unit_cost;$ref=(string)\Illuminate\Support\Str::uuid();$post=function($b,$delta,$kind)use($school,$d,$cost,$ref){$next=round($b->quantity+$delta,3);if($next<0)throw ValidationException::withMessages(['quantity'=>'Insufficient stock.']);$avg=$delta>0?round(($b->quantity*$b->unit_cost+$delta*$cost)/$next,4):$b->unit_cost;DB::table('inv_balances')->where('id',$b->id)->update(['quantity'=>$next,'unit_cost'=>$avg,'updated_at'=>now()]);DB::table('inv_movements')->insert(['school_id'=>$school,'user_id'=>auth()->id(),'item_id'=>$d['item_id'],'location_id'=>$b->location_id,'type'=>$kind,'quantity'=>abs($delta),'unit_cost'=>$cost,'balance'=>$next,'reference'=>$ref,'remarks'=>$d['remarks']??null,'created_at'=>now(),'updated_at'=>now()]);};$post($source,$type==='inward'?$qty:-$qty,$type==='transfer'?'transfer-out':$type);if($type==='transfer')$post($locked[$d['destination_id']],$qty,'transfer-in');},3);return back()->with('success','Stock movement posted.');}
+ private function movementQuery(){return DB::table('inv_movements as m')->join('inv_items as i','i.id','=','m.item_id')->join('inv_locations as l','l.id','=','m.location_id')->where('m.school_id',$this->school())->select('m.*','i.name as item','l.name as location');}
+ public function ledger(){ $rows=$this->movementQuery()->latest('m.id')->paginate(30);return view('inventory.ledger',compact('rows')); }
+}

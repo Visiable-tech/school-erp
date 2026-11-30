@@ -30,6 +30,8 @@
                 $module = 'front-office';
             } elseif (str_starts_with($routeName, 'transport.')) {
                 $module = 'transport';
+            } elseif (request()->is('inventory-store', 'inventory-store/*') || str_starts_with($routeName, 'inventory-store.')) {
+                $module = 'inventory-store';
             } elseif (preg_match('/^(inventory|communication|ticket|visitor)/', $routeName)) {
                 $module = 'operations';
             }
@@ -73,6 +75,8 @@
             @include('partials.admin.menus.transport')
             <div class="menu-title">Transport Management</div>
             <a href="{{ route('transport.index') }}" class="{{ request()->routeIs('transport.*') ? 'active' : '' }}"><i class="bi bi-bus-front"></i> Transport</a>
+        @elseif($module === 'inventory-store')
+            @include('partials.admin.menus.inventory-store')
         @elseif($module === 'operations')
             @include('partials.admin.menus.operations')
         @else

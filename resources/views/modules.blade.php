@@ -189,11 +189,19 @@
                 </a>
             </div>
         @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.operations.inventory'))
+        @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
+            <div class="erp-module-tile">
+                <a href="{{ route('inventory-store.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
+                    <i class="bi bi-box-seam erp-module-icon"></i>
+                    <span>Inventory &amp; Store Management</span>
+                </a>
+            </div>
+        @endif
+        @if((auth()->user()?->hasAnyRole(['Teacher'])) && !(auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('teacher.operations.inventory'))
             <div class="erp-module-tile">
                 <a href="{{ route('teacher.operations.inventory') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
                     <i class="bi bi-box-seam erp-module-icon"></i>
-                    <span>Inventory Management</span>
+                    <span>Teacher Inventory</span>
                 </a>
             </div>
         @endif

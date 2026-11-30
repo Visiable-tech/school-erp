@@ -31,9 +31,13 @@ class DashboardController extends Controller
         return DB::table($table)->where('school_id', $schoolId);
     }
 
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         $schoolId = (int) auth()->user()->school_id;
+        if (auth()->user()->hasRole("Super Admin")) {
+            abort_unless($schoolId > 0, 403);
+            return $this->commandCentre($request, $schoolId);
+        }
         $today = Carbon::today(config('app.timezone', 'Asia/Kolkata'));
         $startMonth = $today->copy()->startOfMonth()->toDateString();
         $endMonth = $today->copy()->endOfMonth()->toDateString();
@@ -153,5 +157,37 @@ class DashboardController extends Controller
             'totalUsers', 'classDistribution', 'attendance', 'collections', 'expenses',
             'months', 'monthlyCollections', 'monthlyExpenses', 'events'
         ));
+    }
+    private function commandCentre($request, int $school)
+    {
+        $years = $this->scoped('academic_years', $school)->orderByDesc('is_current')->orderByDesc('start_date')->get();
+        $year = $request->filled('year_id') ? $years->firstWhere('id', (int)$request->query('year_id')) : $years->first();
+        abort_if($request->filled('year_id') && !$year, 404);
+        $id = $year->id ?? 0;
+        $en = $this->scoped('student_enrollments', $school)->where('academic_year_id',$id)->where('status',1)->where('enrollment_status','active');
+        $students = (clone $en)->distinct()->count('student_id');
+        $classes = (clone $en)->distinct()->count('school_class_id');
+        $sections = (clone $en)->select('school_class_id','section_id')->distinct()->get()->count();
+        $distribution = (clone $en)->join('students as s',function($j){$j->on('s.id','=','student_enrollments.student_id')->on('s.school_id','=','student_enrollments.school_id');})->join('school_classes as c',function($j){$j->on('c.id','=','student_enrollments.school_class_id')->on('c.school_id','=','student_enrollments.school_id');})->selectRaw("c.id,c.name,c.sort_order, COUNT(DISTINCT CASE WHEN LOWER(s.gender) IN ('male','boy','m') THEN s.id END) boys, COUNT(DISTINCT CASE WHEN LOWER(s.gender) IN ('female','girl','f') THEN s.id END) girls, COUNT(DISTINCT s.id) total")->groupBy('c.id','c.name','c.sort_order')->orderBy('c.sort_order')->get();
+        $boys=$distribution->sum('boys'); $girls=$distribution->sum('girls');
+        $count = fn($table) => $this->has($table,['school_id']) ? $this->scoped($table,$school)->count() : null;
+        $employees=$count('erp_employees'); $routes=$count('transport_routes'); $items=$count('inv_items');
+        $stock=$this->has('inv_balances',['school_id','quantity','unit_cost']) ? $this->scoped('inv_balances',$school)->selectRaw('COALESCE(SUM(quantity*unit_cost),0) total')->value('total') : null;
+        $dues=$this->scoped('student_fee_dues',$school)->where('academic_year_id',$id)->where('status',1);
+        $finance=(clone $dues)->selectRaw('COALESCE(SUM(payable_amount),0) demand, COALESCE(SUM(paid_amount),0) paid, COALESCE(SUM(balance_amount),0) outstanding')->first();
+        $receipts=$this->scoped('fee_collections',$school)->where('academic_year_id',$id)->where('status','posted');
+        $monthly=(clone $receipts)->selectRaw("DATE_FORMAT(payment_date,'%Y-%m') month_key,SUM(total_amount) total")->groupBy('month_key')->orderBy('month_key')->pluck('total','month_key');
+        $months=[]; $values=[];
+        if($year){$start=Carbon::parse($year->start_date)->startOfMonth();$end=Carbon::parse($year->end_date)->startOfMonth();for($i=0;$i<24 && $start->lte($end);$i++,$start->addMonth()){ $months[]=$start->format('M y');$values[]=(float)($monthly[$start->format('Y-m')]??0);}}
+        $admissions=(clone $en)->join('students as s','s.id','=','student_enrollments.student_id')->where('s.school_id',$school)->whereBetween('s.admission_date',[$year->start_date??'1900-01-01',$year->end_date??'1900-01-01'])->distinct()->count('s.id');
+        $pipeline=[]; foreach(['Enquiries'=>'admission_enquiries','Applications'=>'admission_applications','Candidates'=>'admission_candidates'] as $label=>$table){$pipeline[$label]=$this->has($table,['school_id','academic_year_id'])?$this->scoped($table,$school)->where('academic_year_id',$id)->count():null;}
+        $pipeline['New enrolled admissions']=$admissions;
+        $ass=DB::table('teacher_assessments as a')->join('teacher_assignments as t','t.id','=','a.teacher_assignment_id')->where('a.school_id',$school)->where('t.school_id',$school)->where('t.academic_year_id',$id);
+        $terms=(clone $ass)->whereNotNull('a.term')->distinct()->orderBy('a.term')->pluck('a.term'); $term=(string)$request->query('term',''); abort_if($term!==''&&!$terms->contains($term),422); if($term!=='')$ass->where('a.term',$term);
+        $score=(clone $ass)->join('teacher_assessment_marks as m','m.assessment_id','=','a.id')->join('student_enrollments as e','e.id','=','m.student_enrollment_id')->where('e.school_id',$school)->where('e.academic_year_id',$id)->whereColumn('e.school_class_id','t.school_class_id')->whereColumn('e.section_id','t.section_id')->where('a.max_marks','>',0)->whereNotNull('m.marks')->selectRaw('AVG(100*m.marks/a.max_marks) score')->value('score');
+        $visitors=$this->has('front_office_visits',['school_id','visit_date'])?$this->scoped('front_office_visits',$school)->whereDate('visit_date',now()->toDateString())->count():null;
+        $overdue=(clone $dues)->where('balance_amount','>',0)->where('due_date','<',now()->subDays(30)->toDateString())->distinct()->count('student_id');
+        $schoolName=DB::table('schools')->where('id',$school)->value('school_name');
+        return view('command-centre',compact('years','year','students','classes','sections','distribution','boys','girls','employees','routes','items','stock','finance','months','values','admissions','pipeline','terms','term','score','visitors','overdue','schoolName'));
     }
 }

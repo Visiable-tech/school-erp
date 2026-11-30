@@ -3796,6 +3796,8 @@ require __DIR__.'/student_notice_api.php';
 
 require __DIR__.'/inventory_store.php';
 
+require __DIR__.'/academic_management.php';
+
 
 
 

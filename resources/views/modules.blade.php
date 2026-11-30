@@ -37,7 +37,9 @@
         <input type="search" id="erpModuleSearch" class="form-control erp-module-search" placeholder="Search modules..." aria-label="Search modules">
     </div>
     <div class="row erp-module-grid" id="erpModuleGrid">
-        @if((auth()->user()?->can('academic-year.view') ?? false) && \Illuminate\Support\Facades\Route::has('academic-years.index'))
+        @if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('academic-management.dashboard'))
+<div class="erp-module-tile"><a href="{{ route('academic-management.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100"><i class="bi bi-mortarboard erp-module-icon"></i><span>Academic Management</span></a></div>
+@elseif((auth()->user()?->can('academic-year.view') ?? false) && \Illuminate\Support\Facades\Route::has('academic-years.index'))
             <div class="erp-module-tile">
                 <a href="{{ route('academic-years.index') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
                     <i class="bi bi-gear erp-module-icon"></i>

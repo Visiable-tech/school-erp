@@ -3,6 +3,8 @@
 @section('title', 'Add Calendar Event Type')
 
 @section('content')
+@include('academic-management.page-style')
+
 
 <div class="d-flex justify-content-between align-items-center mb-4">
 

@@ -24,7 +24,7 @@
                 $module = 'admission';
             } elseif (str_starts_with($routeName, 'student') || str_starts_with($routeName, 'tc-') || str_starts_with($routeName, 'promotion-statuses.')) {
                 $module = 'students';
-            } elseif (preg_match('/^(academic-year|school|wing|section|subject|class-subject|section-group|calendar-event-types|school-calendar)/', $routeName)) {
+            } elseif (str_starts_with($routeName, 'academic-management.') || preg_match('/^(academic-year|school|wing|section|subject|class-subject|section-group|calendar-event-types|school-calendar)/', $routeName)) {
                 $module = 'academic';
             } elseif (str_starts_with($routeName, 'front-office.')) {
                 $module = 'front-office';

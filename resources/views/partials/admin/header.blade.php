@@ -29,7 +29,9 @@
 <button class="btn btn-light dropdown-toggle fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-grid-3x3-gap-fill"></i> All Modules</button>
 <div class="dropdown-menu shadow p-2" style="max-height:70vh;overflow-y:auto;min-width:260px">
 <a class="dropdown-item" href="{{ route('modules.index') }}">View all modules</a><hr class="dropdown-divider">
-@if((auth()->user()?->can('academic-year.view') ?? false) && \Illuminate\Support\Facades\Route::has('academic-years.index'))
+@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('academic-management.dashboard'))
+<a class="dropdown-item" href="{{ route('academic-management.dashboard') }}"><i class="bi bi-mortarboard me-2"></i>Academic Management</a>
+@elseif((auth()->user()?->can('academic-year.view') ?? false) && \Illuminate\Support\Facades\Route::has('academic-years.index'))
 <a class="dropdown-item" href="{{ route('academic-years.index') }}"><i class="bi bi-gear me-2"></i>Academic Setup</a>
 @endif
 @if((auth()->user()?->hasAnyPermission(['admission-application.view','admission-candidate.view']) ?? false) && \Illuminate\Support\Facades\Route::has('admission.dashboard'))

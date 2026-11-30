@@ -1,3 +1,11 @@
+@php $amAdmin=auth()->user()?->hasAnyRole(['Admin','Super Admin']); @endphp
+<div class="menu-title">Academic Management</div>
+@if($amAdmin && \Illuminate\Support\Facades\Route::has('academic-management.dashboard'))
+<div class="am-menu"><a href="{{ route('academic-management.dashboard') }}" class="{{ request()->routeIs('academic-management.dashboard')?'active':'' }}"><i class="bi bi-speedometer2"></i> Academic Dashboard</a>
+@foreach(config('academic_management',[]) as $key=>$group)
+<a href="{{ route('academic-management.workspace',$key) }}" class="{{ request()->route('page')===$key?'active':'' }}"><i class="bi bi-dot"></i>{{ $group[0] }}</a>
+@endforeach</div>
+@else
 {{-- Academic Setup --}}
 
         <div class="menu-title">
@@ -34,7 +42,7 @@
                     'class-subjects.*',
                     'calendar-event-types.*',
                     'school-calendar.*'
-            ) ? 'true' : 'false' }}"
+            ) ? 'show' : '' }}"
             id="academicSetup">
 
             <div class="sidebar-submenu">
@@ -148,3 +156,5 @@
 
 
         
+@endif
+<style>.admin-sidebar:has(.am-menu){background:#063d2b}.am-menu a{font-size:13px;padding:8px 10px}.am-menu a.active{background:#baf5cb!important;color:#073b23!important}</style>

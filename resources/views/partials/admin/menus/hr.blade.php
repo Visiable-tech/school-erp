@@ -1,4 +1,4 @@
-{{-- HR Payroll / Attendance — Admin and Super Admin only --}}
+{{-- HR & Payroll — Admin and Super Admin only --}}
         @hasanyrole('Admin|Super Admin')
             @php
                 $hrOpen = request()->routeIs('hr-payroll.*', 'teacher.staff-attendance.*', 'teacher.payroll.*', 'teacher.performance.team');
@@ -9,16 +9,22 @@
                 $hrLeaveOpen = request()->routeIs('teacher.staff-attendance.leaves', 'teacher.payroll.balances', 'teacher.payroll.resignations');
                 $hrSalaryOpen = request()->routeIs('teacher.payroll.*', 'hr-payroll.processing.*');
             @endphp
-            <div class="menu-title">HR Payroll / Attendance</div>
+            <div class="menu-title">HR & Payroll</div>
             <a data-bs-toggle="collapse" href="#hrPayrollMain" role="button"
                aria-expanded="{{ $hrOpen ? 'true' : 'false' }}" aria-controls="hrPayrollMain"
                class="{{ $hrOpen ? 'active' : '' }}">
                 <i class="bi bi-person-badge"></i>
-                <span class="flex-grow-1">HR Payroll / Attendance</span>
+                <span class="flex-grow-1">HR & Payroll</span>
                 <i class="bi bi-chevron-down sidebar-arrow"></i>
             </a>
             <div id="hrPayrollMain" class="collapse {{ $hrOpen ? 'show' : '' }}">
                 <div class="sidebar-submenu">
+                    @if(\Illuminate\Support\Facades\Route::has('hr-payroll.dashboard'))
+                    <a href="{{ route('hr-payroll.dashboard') }}" class="{{ request()->routeIs('hr-payroll.dashboard') ? 'active' : '' }}">HR & Payroll Dashboard</a>
+                    @endif
+                    <span class="d-block px-3 py-2 text-white-50 small">Recruitment & Hiring — Pending</span>
+                    @if(\Illuminate\Support\Facades\Route::has('employee-info.create'))<a href="{{ route('employee-info.create') }}">Onboarding & Induction (Add Employee)</a>@endif
+
                     <a data-bs-toggle="collapse" href="#hrMasters" role="button"
                        aria-expanded="{{ $hrMasterOpen ? 'true' : 'false' }}"
                        class="{{ $hrMasterOpen ? 'active' : '' }}">
@@ -54,7 +60,7 @@
                     <a data-bs-toggle="collapse" href="#hrAttendance" role="button"
                        aria-expanded="{{ $hrAttOpen ? 'true' : 'false' }}"
                        class="{{ $hrAttOpen ? 'active' : '' }}">
-                        <i class="bi bi-calendar-check me-2"></i><span class="flex-grow-1">Attendance</span>
+                        <i class="bi bi-calendar-check me-2"></i><span class="flex-grow-1">Attendance Management</span>
                         <i class="bi bi-chevron-down sidebar-arrow"></i>
                     </a>
                     <div id="hrAttendance" class="collapse {{ $hrAttOpen ? 'show' : '' }}">
@@ -76,7 +82,7 @@
                     <a data-bs-toggle="collapse" href="#hrLeaves" role="button"
                        aria-expanded="{{ $hrLeaveOpen ? 'true' : 'false' }}"
                        class="{{ $hrLeaveOpen ? 'active' : '' }}">
-                        <i class="bi bi-calendar-x me-2"></i><span class="flex-grow-1">Employee Leaves</span>
+                        <i class="bi bi-calendar-x me-2"></i><span class="flex-grow-1">Leave Management</span>
                         <i class="bi bi-chevron-down sidebar-arrow"></i>
                     </a>
                     <div id="hrLeaves" class="collapse {{ $hrLeaveOpen ? 'show' : '' }}">
@@ -96,7 +102,7 @@
                     <a data-bs-toggle="collapse" href="#hrSalary" role="button"
                        aria-expanded="{{ $hrSalaryOpen ? 'true' : 'false' }}"
                        class="{{ $hrSalaryOpen ? 'active' : '' }}">
-                        <i class="bi bi-cash-stack me-2"></i><span class="flex-grow-1">Salary / Payroll</span>
+                        <i class="bi bi-cash-stack me-2"></i><span class="flex-grow-1">Payroll & Salary</span>
                         <i class="bi bi-chevron-down sidebar-arrow"></i>
                     </a>
                     <div id="hrSalary" class="collapse {{ $hrSalaryOpen ? 'show' : '' }}">
@@ -116,9 +122,13 @@
 
                     @if(\Illuminate\Support\Facades\Route::has('teacher.performance.team'))
                         <a href="{{ route('teacher.performance.team') }}" class="{{ request()->routeIs('teacher.performance.team') ? 'active' : '' }}">
-                            <i class="bi bi-mortarboard me-2"></i> Employees Assessment
+                            <i class="bi bi-mortarboard me-2"></i> Performance & Appraisal
                         </a>
                     @endif
+                @if(\Illuminate\Support\Facades\Route::has('hr-payroll.processing.advances'))<a href="{{ route('hr-payroll.processing.advances') }}">Loans & Advances</a>@endif
+                    @if(\Illuminate\Support\Facades\Route::has('teacher.payroll.resignations'))<a href="{{ route('teacher.payroll.resignations') }}">Resignation & Exit</a>@endif
+                    @foreach(['Increments & Benefits','Training & Development','Policy & Compliance'] as $label)<span class="d-block px-3 py-2 text-white-50 small">{{ $label }} — Pending</span>@endforeach
+                    @if(\Illuminate\Support\Facades\Route::has('employee-info.reports'))<a href="{{ route('employee-info.reports') }}">HR Reports & Analytics (Employee Reports)</a>@endif
                 </div>
             </div>
         @endhasanyrole

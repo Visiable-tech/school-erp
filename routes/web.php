@@ -3798,6 +3798,12 @@ require __DIR__.'/inventory_store.php';
 
 require __DIR__.'/academic_management.php';
 
+require __DIR__.'/hr_dashboard.php';
+
+require __DIR__.'/library_centre.php';
+
+require __DIR__.'/library_digital.php';
+
 
 
 

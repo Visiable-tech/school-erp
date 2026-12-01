@@ -84,7 +84,7 @@
         @endif
 {{-- Transport Fee Management --}}
 
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('transport.index'))
+@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('transport.dashboard'))
             <div class="erp-module-tile">
                 <a href="{{ route('transport.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
                     <i class="bi bi-bus-front erp-module-icon"></i>
@@ -111,11 +111,11 @@
             </div>
 
         @endif
-        @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('hr-payroll.attendance.daily'))
+        @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('hr-payroll.dashboard'))
             <div class="erp-module-tile">
-                <a href="{{ route('hr-payroll.attendance.daily') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
+                <a href="{{ route('hr-payroll.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
                     <i class="bi bi-wallet2 erp-module-icon"></i>
-                    <span>HR Payroll / Attendance</span>
+                    <span>HR &amp; Payroll Management</span>
                 </a>
             </div>
         @endif
@@ -127,70 +127,6 @@
                 </a>
             </div>
         @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.classwork.index'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.classwork.index') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-journal-text erp-module-icon"></i>
-                    <span>Classwork / Assignments</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.examination.index'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.examination.index') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-journal-check erp-module-icon"></i>
-                    <span>Examination Management</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.schedule.lessons'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.schedule.lessons') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-calendar-week erp-module-icon"></i>
-                    <span>Lesson Planning</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.schedule.timetable'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.schedule.timetable') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-clock erp-module-icon"></i>
-                    <span>Teacher Timetable</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.attendance.index'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.attendance.index') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-calendar-check erp-module-icon"></i>
-                    <span>Student Attendance</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.communication.inbox'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.communication.inbox') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-chat-dots erp-module-icon"></i>
-                    <span>Communications</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.library.search'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.library.search') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-book erp-module-icon"></i>
-                    <span>Library</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.learning.resources'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.learning.resources') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-mortarboard erp-module-icon"></i>
-                    <span>E-Learning</span>
-                </a>
-            </div>
-        @endif
         @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
             <div class="erp-module-tile">
                 <a href="{{ route('inventory-store.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
@@ -199,35 +135,11 @@
                 </a>
             </div>
         @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher'])) && !(auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('teacher.operations.inventory'))
+@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('library-centre.dashboard'))
             <div class="erp-module-tile">
-                <a href="{{ route('teacher.operations.inventory') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-box-seam erp-module-icon"></i>
-                    <span>Teacher Inventory</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.operations.tickets'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.operations.tickets') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-ticket erp-module-icon"></i>
-                    <span>Ticketing / Tasks</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.operations.gallery'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.operations.gallery') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-images erp-module-icon"></i>
-                    <span>Image Gallery</span>
-                </a>
-            </div>
-        @endif
-        @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.performance.team'))
-            <div class="erp-module-tile">
-                <a href="{{ route('teacher.performance.team') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
-                    <i class="bi bi-clipboard-data erp-module-icon"></i>
-                    <span>Employee Assessment</span>
+                <a href="{{ route('library-centre.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
+                    <i class="bi bi-book erp-module-icon"></i>
+                    <span>Library Management</span>
                 </a>
             </div>
         @endif

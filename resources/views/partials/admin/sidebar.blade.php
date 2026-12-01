@@ -3,14 +3,16 @@
     <div class="sidebar-menu">
         <div class="menu-title">Navigation</div>
         <a href="{{ route('dashboard') }}"><i class="bi bi-grid-3x3-gap"></i> Main Dashboard</a>
-        @if(\Illuminate\Support\Facades\Route::has('all-modules'))
+        @if(auth()->user() && auth()->user()->hasAnyRole(['Admin','Super Admin']))
             <a href="{{ route('all-modules') }}"><i class="bi bi-grid"></i> All Modules</a>
         @endif
         @php
             $routeName = \Illuminate\Support\Facades\Route::currentRouteName() ?? '';
             $path = request()->path();
             $module = 'administration';
-            if (request()->is('accounts', 'accounts/*') || str_starts_with($routeName, 'accounts.')) {
+            if (str_starts_with($routeName, 'library-centre.')) {
+                $module = 'library-centre';
+            } elseif (request()->is('accounts', 'accounts/*') || str_starts_with($routeName, 'accounts.')) {
                 $module = 'fees';
             } elseif (str_starts_with($routeName, 'employee-info.') || str_starts_with($routeName, 'employee-information.') || request()->is('employee-information', 'employee-information/*')) {
                 $module = 'employee';
@@ -66,11 +68,10 @@
             @include('accounts.sidebar')
         @elseif($module === 'hr')
             @include('partials.admin.menus.hr')
+        @elseif($module === 'library-centre')
+            @include('partials.admin.menus.library-centre')
         @elseif($module === 'front-office')
-            <div class="menu-title">Front Office Management</div>
-            @can('front-office.view')<a href="{{ route('front-office.index') }}" class="{{ request()->routeIs('front-office.index') ? 'active' : '' }}"><i class="bi bi-people"></i> Visitor Register</a>@endcan
-            @can('front-office.create')<a href="{{ route('front-office.create') }}" class="{{ request()->routeIs('front-office.create') ? 'active' : '' }}"><i class="bi bi-person-plus"></i> Add Visitor</a>@endcan
-            @can('front-office.view')<a href="{{ route('front-office.report') }}" class="{{ request()->routeIs('front-office.report') ? 'active' : '' }}"><i class="bi bi-bar-chart"></i> Daily Visitor Report</a>@endcan
+            @include('partials.admin.menus.front-office')
         @elseif($module === 'transport')
             @include('partials.admin.menus.transport')
             <div class="menu-title">Transport Management</div>

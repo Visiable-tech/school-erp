@@ -55,56 +55,23 @@
 <a class="dropdown-item" href="{{ route($financeLanding) }}"><i class="bi bi-cash-stack me-2"></i>Accounts &amp; Fee Management</a>
 @endif
 
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('transport.index'))
+@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('transport.dashboard'))
 <a class="dropdown-item" href="{{ route('transport.dashboard') }}"><i class="bi bi-bus-front me-2"></i>Transport Management</a>
 @endif
 @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('employee-info.dashboard'))
 <a class="dropdown-item" href="{{ route('employee-info.dashboard') }}"><i class="bi bi-person-vcard me-2"></i>Employee Information System</a>
 @endif
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('hr-payroll.attendance.daily'))
-<a class="dropdown-item" href="{{ route('hr-payroll.attendance.daily') }}"><i class="bi bi-wallet2 me-2"></i>HR Payroll / Attendance</a>
+@if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('hr-payroll.dashboard'))
+<a class="dropdown-item" href="{{ route('hr-payroll.dashboard') }}"><i class="bi bi-wallet2 me-2"></i>HR &amp; Payroll Management</a>
 @endif
 @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
 <a class="dropdown-item" href="{{ route('teacher.dashboard') }}"><i class="bi bi-person-workspace me-2"></i>Teacher Portal</a>
 @endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.classwork.index'))
-<a class="dropdown-item" href="{{ route('teacher.classwork.index') }}"><i class="bi bi-journal-text me-2"></i>Classwork / Assignments</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.examination.index'))
-<a class="dropdown-item" href="{{ route('teacher.examination.index') }}"><i class="bi bi-journal-check me-2"></i>Examination Management</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.schedule.lessons'))
-<a class="dropdown-item" href="{{ route('teacher.schedule.lessons') }}"><i class="bi bi-calendar-week me-2"></i>Lesson Planning</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.schedule.timetable'))
-<a class="dropdown-item" href="{{ route('teacher.schedule.timetable') }}"><i class="bi bi-clock me-2"></i>Teacher Timetable</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.attendance.index'))
-<a class="dropdown-item" href="{{ route('teacher.attendance.index') }}"><i class="bi bi-calendar-check me-2"></i>Student Attendance</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.communication.inbox'))
-<a class="dropdown-item" href="{{ route('teacher.communication.inbox') }}"><i class="bi bi-chat-dots me-2"></i>Communications</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.library.search'))
-<a class="dropdown-item" href="{{ route('teacher.library.search') }}"><i class="bi bi-book me-2"></i>Library</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.learning.resources'))
-<a class="dropdown-item" href="{{ route('teacher.learning.resources') }}"><i class="bi bi-mortarboard me-2"></i>E-Learning</a>
-@endif
 @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
 <a class="dropdown-item" href="{{ route('inventory-store.dashboard') }}"><i class="bi bi-box-seam me-2"></i>Inventory &amp; Store Management</a>
 @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher'])) && !(auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('teacher.operations.inventory'))
-<a class="dropdown-item" href="{{ route('teacher.operations.inventory') }}"><i class="bi bi-box-seam me-2"></i>Teacher Inventory</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.operations.tickets'))
-<a class="dropdown-item" href="{{ route('teacher.operations.tickets') }}"><i class="bi bi-ticket me-2"></i>Ticketing / Tasks</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.operations.gallery'))
-<a class="dropdown-item" href="{{ route('teacher.operations.gallery') }}"><i class="bi bi-images me-2"></i>Image Gallery</a>
-@endif
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.performance.team'))
-<a class="dropdown-item" href="{{ route('teacher.performance.team') }}"><i class="bi bi-clipboard-data me-2"></i>Employee Assessment</a>
+@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('library-centre.dashboard'))
+<a class="dropdown-item" href="{{ route('library-centre.dashboard') }}"><i class="bi bi-book me-2"></i>Library Management</a>
 @endif
 </div></div>
 

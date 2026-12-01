@@ -84,19 +84,30 @@ class EmployeeInformationController extends Controller {
  private function employee(int $id): ErpEmployee {return $this->employees()->findOrFail($id);}
  private function types(): array {return ['relieved'=>'Relieved Employees','suspension'=>'Employee Suspension','resignation'=>'Resignation','holiday'=>'Employee Holidays','extra_duty'=>'Extra Duties','remark'=>'Employee Remarks','mapping'=>'Employee Organization Mapping'];}
  public function dashboard(Request $request){
-  $month=$request->input('month',now()->format('Y-m'));
-  if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$month)) $month=now()->format('Y-m');
-  $date=Carbon::createFromFormat('!Y-m',$month);
-  $q=$this->employees();$total=(clone $q)->count();
-  $new=(clone $q)->whereBetween('joining_date',[$date->copy()->startOfMonth()->toDateString(),$date->copy()->endOfMonth()->toDateString()])->count();
-  $male=(clone $q)->whereRaw('LOWER(gender)=?', ['male'])->count();$female=(clone $q)->whereRaw('LOWER(gender)=?', ['female'])->count();
-  $birthdays=(clone $q)->whereNotNull('dob')->pluck('dob');$avgAge=$birthdays->count()?round($birthdays->avg(fn($d)=>Carbon::parse($d)->diffInMonths(now())/12),1):null;
-  $departments=(clone $q)->select('department','gender',DB::raw('COUNT(*) as total'))->groupBy('department','gender')->get();
-  $service=(clone $q)->whereNotNull('joining_date')->get(['name','department','joining_date'])->map(fn($e)=>['name'=>$e->name,'department'=>$e->department?:'Unassigned','months'=>Carbon::parse($e->joining_date)->diffInMonths(now())])->sortByDesc('months')->take(8)->values();
-  $joining=$this->employees()->whereBetween('joining_date',[$date->copy()->startOfMonth(),$date->copy()->endOfMonth()])->orderByDesc('joining_date')->limit(10)->get();
-  $relieved=$this->events()->with('employee')->where('type','relieved')->whereBetween('event_date',[$date->copy()->startOfMonth(),$date->copy()->endOfMonth()])->latest('event_date')->limit(10)->get();
-  $expiring=ErpEmployeeCertificate::where('school_id',$this->school())->with('employee')->whereBetween('expiry_date',[today(),today()->addDays(60)])->orderBy('expiry_date')->limit(10)->get();
-  return view('employee-information.dashboard',compact('month','total','new','male','female','avgAge','departments','service','joining','relieved','expiring'));
+  $school=$this->school(); $today=Carbon::today();
+  $years=DB::table('academic_years')->where('school_id',$school)->orderByDesc('start_date')->get();
+  $year=$request->filled('academic_year_id') ? $years->firstWhere('id',(int)$request->academic_year_id) : ($years->firstWhere('is_current',1) ?? $years->first(fn($y)=>$y->start_date <= $today->toDateString() && $y->end_date >= $today->toDateString()) ?? $years->first());
+  abort_if($request->filled('academic_year_id') && !$year,422,'Invalid academic year');
+  $start=Carbon::parse($year->start_date ?? $today->copy()->startOfYear()); $end=Carbon::parse($year->end_date ?? $today->copy()->endOfYear());
+  $asOf=$end->lt($today)?$end:$today; $all=$this->employees()->get();
+  $staff=$all->filter(fn($e)=>$e->joining_date && $e->joining_date->lte($asOf));
+  $active=$staff->filter(fn($e)=>$e->status==='active' && (!$e->date_of_separation || $e->date_of_separation->gt($asOf)));
+  $classify=function($e){$v=strtolower(trim((string)$e->staff_category)); if(in_array($v,['teaching','teaching staff']))return 'Teaching'; if(in_array($v,['non-teaching','non teaching','non-teaching staff','non teaching staff']))return 'Non-teaching'; if(preg_match('/^(pgt|tgt|prt|ntt|teacher)(\b|$)/i',trim((string)$e->designation)))return 'Teaching'; return 'Unclassified';};
+  $mix=$staff->countBy($classify); $categories=$staff->countBy(fn($e)=>$e->designation ?: 'Unassigned')->sortDesc();
+  $tenure=$active->countBy(function($e)use($asOf){$n=$e->joining_date->diffInYears($asOf);return $n<1?'Under 1 year':($n<3?'1–3 years':($n<5?'3–5 years':($n<10?'5–10 years':'10+ years')));});
+  $joining=$staff->filter(fn($e)=>$e->joining_date->betweenIncluded($start,$asOf))->sortByDesc('joining_date');
+  $exits=$this->events()->whereIn('type',['relieved','resignation'])->whereBetween('event_date',[$start->toDateString(),$asOf->toDateString()])->distinct()->count('employee_id');
+  $probation=$active->filter(fn($e)=>!$e->confirmation_date && $e->probation_ends_on); $confirmed=$active->filter(fn($e)=>$e->confirmation_date && $e->confirmation_date->lte($asOf));
+  $certs=ErpEmployeeCertificate::where('school_id',$school)->whereIn('employee_id',$active->pluck('id'))->get();
+  $expiring=$certs->filter(fn($c)=>$c->expiry_date && $c->expiry_date->betweenIncluded($today,$today->copy()->addDays(30)))->sortBy('expiry_date');
+  $compliance=[]; foreach(['Aadhaar'=>'aadhaar_no','PAN'=>'pan_no','Qualification'=>'qualifications'] as $label=>$field){$compliance[$label]=$active->count()?round(100*$active->filter(fn($e)=>filled($e->$field))->count()/$active->count()):null;}
+  $monthStart=$asOf->copy()->startOfMonth(); $ids=$active->pluck('user_id')->filter();
+  $attendance=Schema::hasTable('teacher_staff_attendances')?DB::table('teacher_staff_attendances')->where('school_id',$school)->whereIn('user_id',$ids)->whereBetween('attendance_date',[$monthStart->toDateString(),$asOf->toDateString()])->get()->countBy('status'):collect();
+  $leaves=Schema::hasTable('teacher_staff_leave_requests')?DB::table('teacher_staff_leave_requests')->where('school_id',$school)->whereIn('user_id',$ids)->where('status','approved')->where('start_date','<=',$asOf->toDateString())->where('end_date','>=',$monthStart->toDateString())->get()->countBy('leave_type'):collect();
+  $celebrations=collect(); foreach($all->where('status','active') as $e){foreach(['Birthday'=>'dob','Work anniversary'=>'joining_date'] as $label=>$field){if(!$e->$field)continue; for($i=0;$i<7;$i++){ $day=$today->copy()->addDays($i); if($e->$field->format('m-d')===$day->format('m-d'))$celebrations->push(['name'=>$e->name,'type'=>$label,'date'=>$day->format('d M')]);}}}
+  $upcoming=$this->events()->with('employee')->whereIn('type',['holiday','extra_duty'])->whereBetween('event_date',[$today->toDateString(),$today->copy()->addDays(30)->toDateString()])->orderBy('event_date')->limit(8)->get();
+  $trend=$years->filter(fn($y)=>$y->start_date <= $asOf->toDateString())->take(3)->reverse()->map(fn($y)=>['year'=>$y->name,'count'=>$all->filter(fn($e)=>$e->joining_date && $e->joining_date->toDateString()<=min($y->end_date,$asOf->toDateString()) && (!$e->date_of_separation || $e->date_of_separation->toDateString()>min($y->end_date,$asOf->toDateString())))->count()])->values();
+  return view('employee-information.dashboard',compact('years','year','asOf','staff','active','mix','categories','tenure','joining','exits','probation','confirmed','expiring','compliance','attendance','leaves','celebrations','upcoming','trend'));
  }
  public function index(Request $request){$query=$this->employees();if($request->filled('search')){$s=$request->search;$query->where(fn($q)=>$q->where('name','like',"%{$s}%")->orWhere('employee_code','like',"%{$s}%"));}if($request->filled('status'))$query->where('status',$request->status);$employees=$query->orderBy('name')->paginate(20)->withQueryString();return view('employee-information.index',compact('employees'));}
  private function canManageLogins(): bool

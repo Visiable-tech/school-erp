@@ -1,6 +1,6 @@
 
 
-@if(!request()->is('dashboard'))
+@if(!($hideSidebar ?? false))
     <header class="admin-header">
 @else 
     <header class="admin-header" style="left:0;">

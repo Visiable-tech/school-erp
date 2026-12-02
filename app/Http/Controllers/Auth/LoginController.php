@@ -26,7 +26,12 @@ class LoginController extends Controller
 
             $request->session()->regenerate();
 
-            return redirect()->intended(route('dashboard'));
+            [$landing] = \App\Support\ModuleLanding::resolve(Auth::user());
+            if (Auth::user()->hasAnyRole(['Admin', 'Super Admin'])) {
+                return redirect()->intended(route('dashboard'));
+            }
+            $request->session()->forget('url.intended');
+            return redirect()->route($landing);
         }
 
         return back()

@@ -204,7 +204,8 @@
 <body>
 
 @php
-    $hideSidebar = request()->is('dashboard', 'dashbord', 'all-modules');
+    $hideSidebar = (auth()->user()?->hasAnyRole(['Admin', 'Super Admin']) ?? false)
+        && request()->is('dashboard', 'dashbord', 'all-modules');
 @endphp
 @if(!$hideSidebar)
     @include('partials.admin.sidebar')

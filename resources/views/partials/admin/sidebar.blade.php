@@ -2,7 +2,7 @@
     <div class="sidebar-brand"><a href="/dashboard"><img src="/assets/images/logo.png" style="width:100%;"></a></div>
     <div class="sidebar-menu">
         <div class="menu-title">Navigation</div>
-        @if(auth()->user() && auth()->user()->hasAnyRole(['Admin','Super Admin']))
+        @if(auth()->check())
             <a href="{{ route('dashboard') }}"><i class="bi bi-grid-3x3-gap"></i> Main Dashboard</a>
         @endif    
         @if(auth()->user() && auth()->user()->hasAnyRole(['Admin','Super Admin']) && \Illuminate\Support\Facades\Route::has('modules.index'))
@@ -14,6 +14,9 @@
             $routeName = \Illuminate\Support\Facades\Route::currentRouteName() ?? '';
             $path = request()->path();
             $module = 'administration';
+            if (request()->routeIs('dashboard', 'modules.index')) {
+                [, $module] = \App\Support\ModuleLanding::resolve(auth()->user());
+            }
             if (str_starts_with($routeName, 'library-centre.')) {
                 $module = 'library-centre';
             } elseif (request()->is('accounts', 'accounts/*') || str_starts_with($routeName, 'accounts.')) {
@@ -78,8 +81,6 @@
             @include('partials.admin.menus.front-office')
         @elseif($module === 'transport')
             @include('partials.admin.menus.transport')
-            <div class="menu-title">Transport Management</div>
-            <a href="{{ route('transport.index') }}" class="{{ request()->routeIs('transport.*') ? 'active' : '' }}"><i class="bi bi-bus-front"></i> Transport</a>
         @elseif($module === 'inventory-store')
             @include('partials.admin.menus.inventory-store')
         @elseif($module === 'operations')

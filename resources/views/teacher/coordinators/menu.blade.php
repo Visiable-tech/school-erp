@@ -15,6 +15,8 @@ $cmPermissions=$cmAppointment ? (json_decode($cmAppointment->permissions,true) ?
 <div class="cm-role"><i class="bi bi-person-badge"></i> <strong>{{ $cmAppointment->designation }}</strong><small class="d-block">{{ $cmAppointment->year_name }}</small></div>
 @php
 $cmLinks=[
+ ['teacher.academic-analytics.index','Academic Analytics','graph-up',['kind'=>'students'],'assessments'],
+ ['teacher.academic-analytics.index','Academic Alerts','exclamation-triangle',['kind'=>'alerts'],'reports'],
  ['teacher.coordinator-monitoring.dashboard','Coordinator Dashboard','speedometer2',[],null],
  ['teacher.coordinators.scope','Classes & Sections','diagram-3',[],null],
  ['teacher.progress-monitoring.index','Teacher Monitoring','people',['kind'=>'performance'],'performance'],

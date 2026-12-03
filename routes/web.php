@@ -3824,6 +3824,8 @@ require __DIR__.'/teacher_tasks.php';
 
 require __DIR__.'/principal.php';
 
+require __DIR__.'/academic_analytics.php';
+
 
 
 

@@ -6,6 +6,7 @@ Route::middleware(['auth','permission:accounts.view'])->prefix('accounts')->name
  Route::get('/expenses',[AccountsController::class,'expenses'])->name('expenses');
  Route::get('/categories',[AccountsController::class,'categories'])->middleware('permission:accounts.category.manage')->name('categories');
  Route::post('/categories',[AccountsController::class,'categoryStore'])->middleware('permission:accounts.category.manage')->name('categories.store');
+ Route::put('/categories/{id}',[AccountsController::class,'categoryUpdate'])->whereNumber('id')->middleware('permission:accounts.category.manage')->name('categories.update');
  Route::post('/expenses',[AccountsController::class,'store'])->middleware('permission:accounts.expense.create')->name('store');
  Route::post('/expenses/{id}/pay',[AccountsController::class,'pay'])->middleware('permission:accounts.expense.pay')->name('pay');
  Route::get('/expenses/{id}/invoice',[AccountsController::class,'invoice'])->name('invoice');

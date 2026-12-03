@@ -3816,6 +3816,8 @@ require __DIR__.'/coordinator_monitoring.php';
 
 require __DIR__.'/academic_activity_monitoring.php';
 
+require __DIR__.'/academic_progress_monitoring.php';
+
 
 
 

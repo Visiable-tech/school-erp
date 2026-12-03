@@ -8,3 +8,9 @@
 @if($activityPermissions->contains($kind))<a href="{{ route('teacher.activity-monitoring.index',$kind) }}" class="{{ request()->routeIs('teacher.activity-monitoring.index') && request()->route('kind')===$kind?'active':'' }}"><i class="bi bi-clipboard-data"></i><span>{{ $label }}</span></a>@endif
 @endforeach
 @endif
+
+@if(Route::has('teacher.progress-monitoring.index') && auth()->user()?->hasRole('Super Admin'))
+@foreach(['assessments'=>'Assessment & Marks Monitoring','performance'=>'Teacher Activity Performance'] as $kind=>$label)
+<a href="{{ route('teacher.progress-monitoring.index',$kind) }}" class="{{ request()->routeIs('teacher.progress-monitoring.index') && request()->route('kind')===$kind?'active':'' }}"><i class="bi bi-graph-up"></i><span>{{ $label }}</span></a>
+@endforeach
+@endif

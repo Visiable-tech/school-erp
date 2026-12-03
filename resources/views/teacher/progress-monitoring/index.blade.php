@@ -1,0 +1,14 @@
+@extends('layouts.admin')
+@section('title',ucfirst($kind).' Monitoring')
+@section('content')
+<div class="container-fluid py-3">
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h4 class="fw-bold">{{ ucfirst($kind) }} Monitoring</h4><small class="text-muted">{{ $admin?'School-wide':'Authorized coordinator scope' }} · Read only</small></div><a class="btn btn-outline-success" href="{{ route($admin?'teacher.monitoring.dashboard':'teacher.coordinator-monitoring.dashboard') }}">Dashboard</a></div>
+<form method="GET" class="card card-body mb-3"><div class="row g-2 align-items-end">
+@foreach(['academic_year_id'=>['Academic Year',$years],'wing_id'=>['Wing',$wings],'class_id'=>['Class',$classes],'section_id'=>['Section',$sections],'teacher_id'=>['Teacher',$teachers]] as $key=>[$label,$options])
+<div class="col-md-3"><label class="form-label">{{ $label }}</label><select class="form-select" name="{{ $key }}">@if($key!=='academic_year_id')<option value="">All</option>@endif @foreach($options as $o)<option value="{{ $o->id }}" @selected((string)($key==='academic_year_id'?$year->id:request($key))===(string)$o->id)>{{ $o->class_name??'' }} {{ $o->name }}</option>@endforeach</select></div>
+@endforeach
+<div class="col-md-3"><label class="form-label">From</label><input type="date" name="from" class="form-control" value="{{ $from }}"></div><div class="col-md-3"><label class="form-label">To</label><input type="date" name="to" class="form-control" value="{{ $to }}"></div><div class="col-md-3"><label class="form-label">Search</label><input name="q" class="form-control" value="{{ request('q') }}" placeholder="Teacher or assessment title"></div><div class="col-12"><button class="btn btn-success">Apply filters</button> <a class="btn btn-light" href="{{ route('teacher.progress-monitoring.index',$kind) }}">Reset</a></div></div></form>
+<div class="card"><div class="card-header bg-white fw-bold">{{ number_format($rows->total()) }} matching records</div><div class="table-responsive"><table class="table table-striped table-hover align-middle mb-0"><thead><tr>@foreach($headers as $h)<th>{{ $h }}</th>@endforeach</tr></thead><tbody>@forelse($rows as $row)<tr>@foreach((array)$row as $value)<td style="min-width:100px;max-width:420px;overflow-wrap:anywhere">{{ $value===null?'—':strip_tags((string)$value) }}</td>@endforeach</tr>@empty<tr><td colspan="{{ count($headers) }}" class="text-center py-4">No matching records.</td></tr>@endforelse</tbody></table></div><div class="card-body">{{ $rows->links('pagination::bootstrap-5') }}</div></div>
+<p class="small text-muted mt-2">{{ $kind==='assessments'?'Marks completion uses the current enrollment roster, not a historical snapshot. Zero marks count as entered.':'Activity counts are not a teaching-quality score. Each row represents one active assignment.' }}</p>
+</div>
+@endsection

@@ -18,8 +18,21 @@ $tpGroups=[
 @if($tpAccess || ($tpUser?->can('teacher-assignment.view') ?? false))
 <div class="menu-title">Teacher Portal (LMS)</div>
 <div class="tp-sidebar-menu">
-@if($tpCore && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))<a href="{{ route('teacher.dashboard') }}" class="{{ request()->routeIs('teacher.dashboard')?'active':'' }}"><i class="bi bi-speedometer2"></i><span>Teacher Dashboard</span></a>@endif
-@foreach($tpGroups as $idx=>[$label,$icon,$entries])
+
+    @if($tpCore && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
+        <a href="{{ route('teacher.dashboard') }}"
+           class="{{ request()->routeIs('teacher.dashboard') ? 'active' : '' }}">
+            <i class="bi bi-speedometer2"></i>
+            <span>Teacher Dashboard</span>
+        </a>
+    @endif
+
+    {{-- Academic Coordinator Management --}}
+    @if(view()->exists('teacher.coordinators.menu'))
+        @include('teacher.coordinators.menu')
+    @endif
+
+    @foreach($tpGroups as $idx=>[$label,$icon,$entries])
 @php
 $entries=collect($entries)->filter(fn($e)=>($e[3]??$tpAccess) && \Illuminate\Support\Facades\Route::has($e[0]));
 $active=fn($e)=>request()->routeIs($e[0]) && collect($e[2]??[])->every(fn($v,$k)=>(string)request()->route($k)===(string)$v);
@@ -33,3 +46,5 @@ $open=$entries->contains($active); $menuId='tpLmsGroup'.$idx;
 </div>
 @endif
 <style>.tp-sidebar-menu>a{font-size:13px;gap:8px}.tp-sidebar-menu>a.active{background:linear-gradient(90deg,#39c96a,#c6f7d5)!important;color:#073a22!important;border-radius:7px}.tp-sidebar-menu .sidebar-submenu a{font-size:12px}</style>
+
+

@@ -17,3 +17,7 @@
 @if(Route::has('teacher.academic-planning.monitor') && auth()->user()?->hasRole('Super Admin'))
 <a href="{{ route('teacher.academic-planning.monitor') }}" class="{{ request()->routeIs('teacher.academic-planning.monitor')?'active':'' }}"><i class="bi bi-journal-check"></i><span>Lesson & Syllabus Monitoring</span></a>
 @endif
+@if(Route::has('teacher.academic-tasks.index') && auth()->user()?->hasRole('Super Admin'))
+<a href="{{ route('teacher.academic-tasks.index') }}"><i class="bi bi-list-task"></i><span>Teacher Task Management</span></a>
+<a href="{{ route('teacher.academic-tasks.reports') }}"><i class="bi bi-graph-up"></i><span>Academic Task Reports</span></a>
+@endif

@@ -1,0 +1,4 @@
+@extends('layouts.admin')
+@section('content')
+<div class="container-fluid py-3"><h3>Academic Task Completion Report</h3>@include('teacher.tasks.filters')<div class="card"><div class="card-body table-responsive"><table class="table table-bordered"><thead><tr><th>Teacher</th><th>Assignment</th><th>Total</th><th>Completed</th><th>Open</th><th>Overdue</th><th>Cancelled</th><th>Completion</th></tr></thead><tbody>@forelse($rows as $r)<tr><td>{{ $r->teacher }}</td><td>{{ $r->class_name }} {{ $r->section }} / {{ $r->subject }}</td><td>{{ $r->total }}</td><td>{{ $r->completed }}</td><td>{{ $r->total-$r->completed-$r->cancelled }}</td><td>{{ $r->overdue }}</td><td>{{ $r->cancelled }}</td><td>{{ $r->total>$r->cancelled ? round(100*$r->completed/($r->total-$r->cancelled),1).'%' : '—' }}</td></tr>@empty<tr><td colspan="8">No assignments found.</td></tr>@endforelse</tbody></table>{{ $rows->links('pagination::bootstrap-5') }}</div></div></div>
+@endsection

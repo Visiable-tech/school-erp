@@ -29,3 +29,10 @@
 @if(Route::has('teacher.academic-planning.monitor') && isset($activityPermissions) && $activityPermissions->contains('performance') && auth()->user()?->hasRole('Teacher') && !auth()->user()->hasRole('Super Admin'))
 <a href="{{ route('teacher.academic-planning.monitor') }}" class="{{ request()->routeIs('teacher.academic-planning.monitor')?'active':'' }}"><i class="bi bi-journal-check"></i><span>Lesson & Syllabus Monitoring</span></a>
 @endif
+@if(Route::has('teacher.academic-tasks.index') && auth()->user()?->hasRole('Teacher') && !auth()->user()->hasRole('Super Admin'))
+<a href="{{ route('teacher.academic-tasks.index') }}"><i class="bi bi-list-task"></i><span>My Academic Tasks</span></a>
+<a href="{{ route('teacher.academic-tasks.reports') }}"><i class="bi bi-graph-up"></i><span>My Task Report</span></a>
+@php $taskPermissions=\Illuminate\Support\Facades\DB::table('academic_coordinators')->where('school_id',auth()->user()->school_id)->where('teacher_user_id',auth()->id())->where('active',1)->pluck('permissions')->flatMap(fn($p)=>json_decode($p,true)??[]); @endphp
+@if($taskPermissions->contains('tasks'))<a href="{{ route('teacher.academic-tasks.index',['mode'=>'monitor']) }}"><i class="bi bi-list-task"></i><span>Teacher Task Management</span></a>@endif
+@if($taskPermissions->contains('reports'))<a href="{{ route('teacher.academic-tasks.reports',['mode'=>'monitor']) }}"><i class="bi bi-graph-up"></i><span>Academic Task Reports</span></a>@endif
+@endif

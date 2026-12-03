@@ -3820,6 +3820,8 @@ require __DIR__.'/academic_progress_monitoring.php';
 
 require __DIR__.'/teacher_academic_planning.php';
 
+require __DIR__.'/teacher_tasks.php';
+
 
 
 

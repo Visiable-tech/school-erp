@@ -1,0 +1,6 @@
+<form method="GET" class="row g-2 mb-3">
+<input type="hidden" name="mode" value="{{ $monitor?'monitor':'own' }}">
+<div class="col-md-3"><label>Academic year</label><select name="academic_year_id" class="form-select" onchange="this.form.assignment_id.value='';this.form.submit()">@foreach($years as $y)<option value="{{ $y->id }}" @selected($year->id==$y->id)>{{ $y->name }}</option>@endforeach</select></div>
+<div class="col-md-4"><label>Teaching assignment</label><select name="assignment_id" class="form-select"><option value="">All assignments</option>@foreach($assignments as $a)<option value="{{ $a->id }}" @selected(request('assignment_id')==$a->id)>{{ $a->teacher }} — {{ $a->class_name }} {{ $a->section }} / {{ $a->subject }}</option>@endforeach</select></div>
+@if(isset($tasks))<div class="col-md-2"><label>Status</label><select name="status" class="form-select"><option value="">All</option>@foreach(['pending','in_progress','completed','cancelled','overdue'] as $s)<option @selected(request('status')===$s) value="{{ $s }}">{{ ucfirst(str_replace('_',' ',$s)) }}</option>@endforeach</select></div><div class="col-md-2"><label>Search</label><input class="form-control" name="q" value="{{ request('q') }}"></div>@endif
+<div class="col-md-1 align-self-end"><button class="btn btn-primary">Filter</button></div></form>

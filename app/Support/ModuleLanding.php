@@ -10,6 +10,12 @@ class ModuleLanding
         if (!$user || $user->hasAnyRole(['Admin', 'Super Admin'])) {
             return ['dashboard', 'administration'];
         }
+
+        if ($user->hasRole('Principal') &&
+            Route::has('principal.dashboard')) {
+
+            return ['principal.dashboard', 'principal'];
+        }
         // Only select destinations supported by existing access rules.
         $finance = $user->can('fee-head.view') ? 'fees.dashboard' : ($user->can('accounts.view') ? 'accounts.index' : null);
         $options = [

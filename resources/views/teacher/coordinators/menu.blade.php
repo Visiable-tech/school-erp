@@ -8,3 +8,10 @@
 @if(Route::has('teacher.coordinator-monitoring.dashboard') && auth()->user()?->hasRole('Teacher') && auth()->user()->status && \Illuminate\Support\Facades\Schema::hasTable('academic_coordinators') && \Illuminate\Support\Facades\DB::table('academic_coordinators')->where('school_id',auth()->user()->school_id)->where('teacher_user_id',auth()->id())->where('active',1)->exists())
 <a href="{{ route('teacher.coordinator-monitoring.dashboard') }}" class="{{ request()->routeIs('teacher.coordinator-monitoring.*')?'active':'' }}"><i class="bi bi-speedometer2"></i><span>Coordinator Dashboard</span></a>
 @endif
+
+@if(Route::has('teacher.activity-monitoring.index') && auth()->user()?->hasRole('Teacher') && auth()->user()->status && \Illuminate\Support\Facades\Schema::hasTable('academic_coordinators'))
+@php $activityPermissions=\Illuminate\Support\Facades\DB::table('academic_coordinators')->where('school_id',auth()->user()->school_id)->where('teacher_user_id',auth()->id())->where('active',1)->pluck('permissions')->flatMap(fn($p)=>json_decode($p,true)??[])->unique(); @endphp
+@foreach(['attendance'=>'Attendance Monitoring','homework'=>'Homework Monitoring','classwork'=>'Classwork Monitoring','notices'=>'Notice Monitoring'] as $kind=>$label)
+@if($activityPermissions->contains($kind))<a href="{{ route('teacher.activity-monitoring.index',$kind) }}" class="{{ request()->routeIs('teacher.activity-monitoring.index') && request()->route('kind')===$kind?'active':'' }}"><i class="bi bi-clipboard-data"></i><span>{{ $label }}</span></a>@endif
+@endforeach
+@endif

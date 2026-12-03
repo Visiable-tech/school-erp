@@ -1,6 +1,6 @@
 
 
-@if(!($hideSidebar ?? false))
+@if(!request()->is('dashboard'))
     <header class="admin-header">
 @else 
     <header class="admin-header" style="left:0;">
@@ -73,6 +73,15 @@
 @if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('library-centre.dashboard'))
 <a class="dropdown-item" href="{{ route('library-centre.dashboard') }}"><i class="bi bi-book me-2"></i>Library Management</a>
 @endif
+@role('Super Admin')
+<div class="dropdown-divider"></div>
+@if(\Illuminate\Support\Facades\Route::has('access.users.index'))
+<a class="dropdown-item" href="{{ route('access.users.index') }}"><i class="bi bi-people me-2"></i>User Management</a>
+@endif
+@if(\Illuminate\Support\Facades\Route::has('access.roles.index'))
+<a class="dropdown-item" href="{{ route('access.roles.index') }}"><i class="bi bi-shield-lock me-2"></i>Roles &amp; Permissions</a>
+@endif
+@endrole
 </div></div>
 
                     <a href="/dashboard"><img src="/assets/images/header_logo.png" style="height:auto; width:30%"></a>

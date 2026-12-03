@@ -14,3 +14,6 @@
 <a href="{{ route('teacher.progress-monitoring.index',$kind) }}" class="{{ request()->routeIs('teacher.progress-monitoring.index') && request()->route('kind')===$kind?'active':'' }}"><i class="bi bi-graph-up"></i><span>{{ $label }}</span></a>
 @endforeach
 @endif
+@if(Route::has('teacher.academic-planning.monitor') && auth()->user()?->hasRole('Super Admin'))
+<a href="{{ route('teacher.academic-planning.monitor') }}" class="{{ request()->routeIs('teacher.academic-planning.monitor')?'active':'' }}"><i class="bi bi-journal-check"></i><span>Lesson & Syllabus Monitoring</span></a>
+@endif

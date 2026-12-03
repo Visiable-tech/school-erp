@@ -23,3 +23,9 @@
 @endif
 @endforeach
 @endif
+@if(Route::has('teacher.academic-planning.index') && auth()->user()?->hasRole('Teacher') && !auth()->user()->hasRole('Super Admin'))
+<a href="{{ route('teacher.academic-planning.index') }}" class="{{ request()->routeIs('teacher.academic-planning.index')?'active':'' }}"><i class="bi bi-journal-bookmark"></i><span>My Lesson Plans & Syllabus</span></a>
+@endif
+@if(Route::has('teacher.academic-planning.monitor') && isset($activityPermissions) && $activityPermissions->contains('performance') && auth()->user()?->hasRole('Teacher') && !auth()->user()->hasRole('Super Admin'))
+<a href="{{ route('teacher.academic-planning.monitor') }}" class="{{ request()->routeIs('teacher.academic-planning.monitor')?'active':'' }}"><i class="bi bi-journal-check"></i><span>Lesson & Syllabus Monitoring</span></a>
+@endif

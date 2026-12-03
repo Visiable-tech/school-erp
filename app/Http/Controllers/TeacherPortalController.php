@@ -11,6 +11,7 @@ class TeacherPortalController extends Controller {
   return TeacherAssignment::query()->where('school_id',$user->school_id)->where('teacher_user_id',$user->id)->where('status',true);
  }
  public function dashboard(Request $request) {
+  if($request->user()->hasRole('Super Admin')) return redirect()->route('teacher.monitoring.dashboard',$request->only('academic_year_id'));
   $school=$request->user()->school_id; $user=$request->user()->id;
   $years=DB::table('academic_years')->where('school_id',$school)->orderByDesc('is_current')->orderByDesc('start_date')->get();
   $year=$request->filled('academic_year_id')?$years->firstWhere('id',$request->integer('academic_year_id')):$years->first();

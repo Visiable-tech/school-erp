@@ -19,7 +19,9 @@ $tpGroups=[
 <div class="menu-title">Teacher Portal (LMS)</div>
 <div class="tp-sidebar-menu">
 
-    @if($tpCore && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
+    @if($tpUser?->hasRole('Super Admin') && view()->exists('teacher.monitoring.menu') && \Illuminate\Support\Facades\Route::has('teacher.monitoring.dashboard'))
+        @include('teacher.monitoring.menu')
+    @elseif($tpCore && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
         <a href="{{ route('teacher.dashboard') }}"
            class="{{ request()->routeIs('teacher.dashboard') ? 'active' : '' }}">
             <i class="bi bi-speedometer2"></i>

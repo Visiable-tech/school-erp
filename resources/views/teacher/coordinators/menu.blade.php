@@ -1,38 +1,45 @@
-@if(auth()->user()?->hasRole('Super Admin') && Route::has('teacher.coordinators.index'))
+@php
+$cmUser=auth()->user();
+$cmAppointment=null;
+if($cmUser?->hasRole('Teacher') && !$cmUser->hasRole('Super Admin') && $cmUser->status && $cmUser->school_id && \Illuminate\Support\Facades\Schema::hasTable('academic_coordinators')){
+    $cmAppointments=\Illuminate\Support\Facades\DB::table('academic_coordinators as ac')->join('academic_years as ay','ay.id','=','ac.academic_year_id')->where('ac.school_id',$cmUser->school_id)->where('ay.school_id',$cmUser->school_id)->where('ac.teacher_user_id',$cmUser->id)->where('ac.active',1)->orderByDesc('ay.is_current')->orderByDesc('ay.start_date')->select('ac.*','ay.name as year_name')->get();
+    $cmAppointment=$cmAppointments->firstWhere('academic_year_id',request()->integer('academic_year_id')) ?? $cmAppointments->first();
+}
+$cmPermissions=$cmAppointment ? (json_decode($cmAppointment->permissions,true) ?: []) : [];
+@endphp
+@if($cmUser?->hasRole('Super Admin') && Route::has('teacher.coordinators.index'))
 <a href="{{ route('teacher.coordinators.index') }}" class="{{ request()->routeIs('teacher.coordinators.index')?'active':'' }}"><i class="bi bi-people"></i><span>Coordinator Management</span></a>
 @endif
-@if(Route::has('teacher.coordinators.scope') && auth()->user()?->hasRole('Teacher') && \Illuminate\Support\Facades\Schema::hasTable('academic_coordinators') && \Illuminate\Support\Facades\DB::table('academic_coordinators')->where('school_id',auth()->user()->school_id)->where('teacher_user_id',auth()->id())->where('active',1)->exists())
-<a href="{{ route('teacher.coordinators.scope') }}" class="{{ request()->routeIs('teacher.coordinators.scope')?'active':'' }}"><i class="bi bi-diagram-3"></i><span>My Coordinator Scope</span></a>
+@if($cmAppointment)
+<div class="cm-navigation">
+<div class="cm-role"><i class="bi bi-person-badge"></i> <strong>{{ $cmAppointment->designation }}</strong><small class="d-block">{{ $cmAppointment->year_name }}</small></div>
+@php
+$cmLinks=[
+ ['teacher.coordinator-monitoring.dashboard','Coordinator Dashboard','speedometer2',[],null],
+ ['teacher.coordinators.scope','Classes & Sections','diagram-3',[],null],
+ ['teacher.progress-monitoring.index','Teacher Monitoring','people',['kind'=>'performance'],'performance'],
+ ['teacher.academic-planning.monitor','Academic Plan & Progress','journal-bookmark',[],'performance'],
+ ['teacher.activity-monitoring.index','Homework Monitoring','book',['kind'=>'homework'],'homework'],
+ ['teacher.activity-monitoring.index','Classwork Monitoring','journal-text',['kind'=>'classwork'],'classwork'],
+ ['teacher.progress-monitoring.index','Assessments & Evaluation','clipboard-check',['kind'=>'assessments'],'assessments'],
+ ['teacher.activity-monitoring.index','Attendance & Reports','calendar-check',['kind'=>'attendance'],'attendance'],
+ ['teacher.activity-monitoring.index','Communication / Notices','chat-dots',['kind'=>'notices'],'notices'],
+ ['teacher.academic-tasks.index','Teacher Task Management','list-task',['mode'=>'monitor'],'tasks'],
+ ['teacher.academic-tasks.reports','Academic Task Reports','graph-up',['mode'=>'monitor'],'reports'],
+];
+@endphp
+@foreach($cmLinks as [$cmRoute,$cmLabel,$cmIcon,$cmParams,$cmPermission])
+@if(Route::has($cmRoute) && ($cmPermission===null || in_array($cmPermission,$cmPermissions,true)))
+@php $cmActive=request()->routeIs($cmRoute) && collect($cmParams)->every(fn($v,$k)=>(string)(request()->route($k)??request()->query($k))===(string)$v); @endphp
+<a href="{{ route($cmRoute,$cmParams+['academic_year_id'=>$cmAppointment->academic_year_id]) }}" class="{{ $cmActive?'active':'' }}"><i class="bi bi-{{ $cmIcon }}"></i><span>{{ $cmLabel }}</span></a>
 @endif
-
-@if(Route::has('teacher.coordinator-monitoring.dashboard') && auth()->user()?->hasRole('Teacher') && auth()->user()->status && \Illuminate\Support\Facades\Schema::hasTable('academic_coordinators') && \Illuminate\Support\Facades\DB::table('academic_coordinators')->where('school_id',auth()->user()->school_id)->where('teacher_user_id',auth()->id())->where('active',1)->exists())
-<a href="{{ route('teacher.coordinator-monitoring.dashboard') }}" class="{{ request()->routeIs('teacher.coordinator-monitoring.*')?'active':'' }}"><i class="bi bi-speedometer2"></i><span>Coordinator Dashboard</span></a>
+@endforeach
+</div>
+<div class="menu-title">My Teaching Workspace</div>
 @endif
-
-@if(Route::has('teacher.activity-monitoring.index') && auth()->user()?->hasRole('Teacher') && auth()->user()->status && \Illuminate\Support\Facades\Schema::hasTable('academic_coordinators'))
-@php $activityPermissions=\Illuminate\Support\Facades\DB::table('academic_coordinators')->where('school_id',auth()->user()->school_id)->where('teacher_user_id',auth()->id())->where('active',1)->pluck('permissions')->flatMap(fn($p)=>json_decode($p,true)??[])->unique(); @endphp
-@foreach(['attendance'=>'Attendance Monitoring','homework'=>'Homework Monitoring','classwork'=>'Classwork Monitoring','notices'=>'Notice Monitoring'] as $kind=>$label)
-@if($activityPermissions->contains($kind))<a href="{{ route('teacher.activity-monitoring.index',$kind) }}" class="{{ request()->routeIs('teacher.activity-monitoring.index') && request()->route('kind')===$kind?'active':'' }}"><i class="bi bi-clipboard-data"></i><span>{{ $label }}</span></a>@endif
+@if($cmUser?->hasRole('Teacher') && !$cmUser->hasRole('Super Admin'))
+@foreach([['teacher.academic-planning.index','My Lesson Plans & Syllabus','journal-bookmark'],['teacher.academic-tasks.index','My Academic Tasks','list-task'],['teacher.academic-tasks.reports','My Task Report','graph-up']] as [$cmRoute,$cmLabel,$cmIcon])
+@if(Route::has($cmRoute))<a href="{{ route($cmRoute) }}" class="{{ request()->routeIs($cmRoute) && request()->query('mode')!=='monitor'?'active':'' }}"><i class="bi bi-{{ $cmIcon }}"></i><span>{{ $cmLabel }}</span></a>@endif
 @endforeach
 @endif
-
-@if(Route::has('teacher.progress-monitoring.index') && auth()->user()?->hasRole('Teacher') && !auth()->user()->hasRole('Super Admin') && auth()->user()->status && isset($activityPermissions))
-@foreach(['assessments'=>'Assessment & Marks Monitoring','performance'=>'Teacher Activity Performance'] as $kind=>$label)
-@if($activityPermissions->contains($kind))
-<a href="{{ route('teacher.progress-monitoring.index',$kind) }}" class="{{ request()->routeIs('teacher.progress-monitoring.index') && request()->route('kind')===$kind?'active':'' }}"><i class="bi bi-graph-up"></i><span>{{ $label }}</span></a>
-@endif
-@endforeach
-@endif
-@if(Route::has('teacher.academic-planning.index') && auth()->user()?->hasRole('Teacher') && !auth()->user()->hasRole('Super Admin'))
-<a href="{{ route('teacher.academic-planning.index') }}" class="{{ request()->routeIs('teacher.academic-planning.index')?'active':'' }}"><i class="bi bi-journal-bookmark"></i><span>My Lesson Plans & Syllabus</span></a>
-@endif
-@if(Route::has('teacher.academic-planning.monitor') && isset($activityPermissions) && $activityPermissions->contains('performance') && auth()->user()?->hasRole('Teacher') && !auth()->user()->hasRole('Super Admin'))
-<a href="{{ route('teacher.academic-planning.monitor') }}" class="{{ request()->routeIs('teacher.academic-planning.monitor')?'active':'' }}"><i class="bi bi-journal-check"></i><span>Lesson & Syllabus Monitoring</span></a>
-@endif
-@if(Route::has('teacher.academic-tasks.index') && auth()->user()?->hasRole('Teacher') && !auth()->user()->hasRole('Super Admin'))
-<a href="{{ route('teacher.academic-tasks.index') }}"><i class="bi bi-list-task"></i><span>My Academic Tasks</span></a>
-<a href="{{ route('teacher.academic-tasks.reports') }}"><i class="bi bi-graph-up"></i><span>My Task Report</span></a>
-@php $taskPermissions=\Illuminate\Support\Facades\DB::table('academic_coordinators')->where('school_id',auth()->user()->school_id)->where('teacher_user_id',auth()->id())->where('active',1)->pluck('permissions')->flatMap(fn($p)=>json_decode($p,true)??[]); @endphp
-@if($taskPermissions->contains('tasks'))<a href="{{ route('teacher.academic-tasks.index',['mode'=>'monitor']) }}"><i class="bi bi-list-task"></i><span>Teacher Task Management</span></a>@endif
-@if($taskPermissions->contains('reports'))<a href="{{ route('teacher.academic-tasks.reports',['mode'=>'monitor']) }}"><i class="bi bi-graph-up"></i><span>Academic Task Reports</span></a>@endif
-@endif
+<style>.cm-navigation{background:linear-gradient(160deg,#052e1c,#07542b);border-radius:8px;padding:8px;margin:8px 0}.cm-navigation .cm-role{background:#c5f5c7;color:#124b28;padding:9px;border-radius:6px;margin-bottom:8px;font-size:12px}.cm-navigation>a{display:flex;align-items:center;gap:8px;color:#e2f4e8!important;padding:8px;border-radius:6px;font-size:12px;text-decoration:none}.cm-navigation>a:hover,.cm-navigation>a.active{background:#198754!important;color:white!important}</style>

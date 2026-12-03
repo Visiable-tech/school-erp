@@ -749,6 +749,15 @@
 
                     </div>
 
+                    @hasanyrole('Super Admin|Accounts')
+                        @if(Route::has('online-fees.index'))
+                            <a href="{{ route('online-fees.index') }}">
+                                <i class="bi bi-credit-card"></i>
+                                Online Payments
+                            </a>
+                        @endif
+                    @endhasanyrole
+
 
                     {{-- =================================================
                         INSTRUCTIONS

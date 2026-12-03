@@ -1,0 +1,22 @@
+<?php
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\{StudentAppAccount,StudentFeeDue,FeeCollection};
+use App\Services\EasebuzzFeeService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+class StudentFeePaymentController extends Controller {
+ private function account(Request $r){$a=$r->user();abort_unless($a instanceof StudentAppAccount && $a->is_active && $a->student && $a->student->status && $a->tokenCan('student:mobile'),403);return $a;}
+ private function duesQuery($a){return StudentFeeDue::where('school_id',$a->school_id)->where('student_id',$a->student_id)->where('status',1);}
+ public function dues(Request $r){$a=$this->account($r);return $this->duesQuery($a)->where('balance_amount','>',0)->orderBy('due_date')->get(['id','academic_year_id','student_enrollment_id','fee_head_name','installment_name','due_date','payable_amount','paid_amount','balance_amount']);}
+ public function summary(Request $r){$a=$this->account($r);return $this->duesQuery($a)->selectRaw('academic_year_id,SUM(payable_amount) payable,SUM(paid_amount) paid,SUM(balance_amount) outstanding')->groupBy('academic_year_id')->get();}
+ public function pay(Request $r,EasebuzzFeeService $s){$a=$this->account($r);abort_unless(config('easebuzz.enabled')&&config('easebuzz.key')&&config('easebuzz.salt')&&in_array(config('easebuzz.env'),['test','prod'],true),503,'Payments disabled');$v=$r->validate(['due_ids'=>'required|array|min:1|max:100','due_ids.*'=>'required|integer|distinct','email'=>'required|email:rfc|max:100','phone'=>'required|regex:/^[6-9][0-9]{9}$/']);
+ $t=DB::transaction(function()use($a,$v){DB::table('students')->where('id',$a->student_id)->where('school_id',$a->school_id)->lockForUpdate()->first();$d=$this->duesQuery($a)->whereIn('id',$v['due_ids'])->orderBy('id')->lockForUpdate()->get();abort_unless($d->count()===count($v['due_ids'])&&$d->pluck('student_enrollment_id')->unique()->count()===1&&$d->pluck('academic_year_id')->unique()->count()===1&&$d->every(fn($x)=>$x->balance_amount>0),422,'Invalid installments');
+ foreach(DB::table('online_fee_transactions')->where('school_id',$a->school_id)->where('student_id',$a->student_id)->whereIn('status',['pending','review'])->get() as $old){abort_if(array_intersect(array_keys(json_decode($old->allocations,true)),$v['due_ids']),409,'Existing payment requires reconciliation');}
+ $id=DB::table('online_fee_transactions')->insertGetId(['school_id'=>$a->school_id,'student_id'=>$a->student_id,'academic_year_id'=>$d->first()->academic_year_id,'enrollment_id'=>$d->first()->student_enrollment_id,'txnid'=>'DWPS'.bin2hex(random_bytes(12)),'environment'=>config('easebuzz.env'),'amount'=>round($d->sum('balance_amount'),2),'allocations'=>json_encode($d->pluck('balance_amount','id')),'status'=>'pending','created_at'=>now(),'updated_at'=>now()]);return DB::table('online_fee_transactions')->find($id);});
+ try{$url=$s->initiate($t,preg_replace('/[^\pL\pN ]/u',' ',$a->student->student_name),$v['email'],$v['phone']);}catch(\Throwable $e){return response()->json(['txnid'=>$t->txnid,'status'=>'pending','message'=>'Checkout unavailable; contact Accounts before retrying.'],502);}return response()->json(['txnid'=>$t->txnid,'amount'=>$t->amount,'checkout_url'=>$url,'status'=>'pending'],201);}
+ public function status(Request $r,$txnid,EasebuzzFeeService $s){$a=$this->account($r);$q=DB::table('online_fee_transactions')->where('school_id',$a->school_id)->where('student_id',$a->student_id)->where('txnid',$txnid);$t=$q->first();abort_unless($t,404);$s->verify($t);return response()->json($q->first(['txnid','amount','status','receipt_id']));}
+ public function callback(Request $r,EasebuzzFeeService $s){$v=$r->validate(['txnid'=>'required|string|max:40']);$t=DB::table('online_fee_transactions')->where('txnid',$v['txnid'])->first();if($t)$s->verify($t);return response('Return to the student app and refresh payment status.');}
+ public function history(Request $r){$a=$this->account($r);return FeeCollection::where('school_id',$a->school_id)->where('student_id',$a->student_id)->orderByDesc('id')->paginate(20,['id','receipt_no','payment_date','total_amount','payment_mode','status']);}
+ public function receipt(Request $r,$id){$a=$this->account($r);return FeeCollection::where('school_id',$a->school_id)->where('student_id',$a->student_id)->with('items:id,fee_collection_id,fee_head_name,installment_name,amount,concession_amount')->findOrFail($id,['id','receipt_no','payment_date','total_amount','payment_mode','status']);}
+}

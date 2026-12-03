@@ -25,3 +25,4 @@ require __DIR__.'/student_academic_api.php';
 require __DIR__.'/teacher_classwork_notice_api.php';
 require __DIR__.'/student_notice_api.php';
 require __DIR__.'/library_mobile_api.php';
+require __DIR__.'/student_fee_payment_api.php';

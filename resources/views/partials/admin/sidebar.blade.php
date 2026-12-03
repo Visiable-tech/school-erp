@@ -2,7 +2,7 @@
     <div class="sidebar-brand"><a href="/dashboard"><img src="/assets/images/logo.png" style="width:100%;"></a></div>
     <div class="sidebar-menu">
         <div class="menu-title">Navigation</div>
-        @if(auth()->check())
+        @if(auth()->user() && auth()->user()->hasAnyRole(['Admin','Super Admin']))
             <a href="{{ route('dashboard') }}"><i class="bi bi-grid-3x3-gap"></i> Main Dashboard</a>
         @endif    
         @if(auth()->user() && auth()->user()->hasAnyRole(['Admin','Super Admin']) && \Illuminate\Support\Facades\Route::has('modules.index'))

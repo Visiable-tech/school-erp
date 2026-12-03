@@ -1,0 +1,4 @@
+@extends('layouts.admin')
+@section('content')
+<div class="container-fluid"><h3>Easebuzz Online Transactions</h3><p>Review transactions before reconciling bank settlements. Gateway enabled: {{ config('easebuzz.enabled') ? 'Yes' : 'No' }}</p><div class="table-responsive"><table class="table table-bordered table-striped"><thead><tr><th>Transaction</th><th>Student ID</th><th>Amount</th><th>Status</th><th>Receipt ID</th><th>Note</th><th>Action</th></tr></thead><tbody>@foreach($rows as $row)<tr><td>{{ $row->txnid }}</td><td>{{ $row->student_id }}</td><td>{{ $row->amount }}</td><td>{{ $row->status }}</td><td>{{ $row->receipt_id }}</td><td>{{ $row->note }}</td><td>@if($row->status === 'pending')<form method="POST" action="{{ route('online-fees.verify',$row->id) }}">@csrf<button class="btn btn-sm btn-primary">Verify</button></form>@endif</td></tr>@endforeach</tbody></table></div>{{ $rows->links() }}</div>
+@endsection

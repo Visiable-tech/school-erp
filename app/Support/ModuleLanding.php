@@ -2,6 +2,8 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ModuleLanding
 {
@@ -10,11 +12,19 @@ class ModuleLanding
         if (!$user || $user->hasAnyRole(['Admin', 'Super Admin'])) {
             return ['dashboard', 'administration'];
         }
-
-        if ($user->hasRole('Principal') &&
-            Route::has('principal.dashboard')) {
-
+        if ($user->hasRole('Principal') && Route::has('principal.dashboard')) {
             return ['principal.dashboard', 'principal'];
+        }
+        if ($user->hasRole('Teacher') && $user->status && $user->school_id
+            && Route::has('teacher.coordinator-monitoring.dashboard')
+            && Schema::hasTable('academic_coordinators')) {
+            $appointed = DB::table('academic_coordinators as ac')
+                ->join('academic_years as ay', 'ay.id', '=', 'ac.academic_year_id')
+                ->where('ac.school_id', $user->school_id)
+                ->where('ay.school_id', $user->school_id)
+                ->where('ac.teacher_user_id', $user->id)
+                ->where('ac.active', 1)->exists();
+            if ($appointed) return ['teacher.coordinator-monitoring.dashboard', 'teacher'];
         }
         // Only select destinations supported by existing access rules.
         $finance = $user->can('fee-head.view') ? 'fees.dashboard' : ($user->can('accounts.view') ? 'accounts.index' : null);

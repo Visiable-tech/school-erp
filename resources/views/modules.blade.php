@@ -93,11 +93,11 @@
             </div>
         @endif
         {{-- Employee Information System --}}
-        @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('employee-info.dashboard'))
+        @if(\App\Support\EmployeeAccess::landing() && \Illuminate\Support\Facades\Route::has(\App\Support\EmployeeAccess::landing()))
 
             <div class="erp-module-tile">
 
-                <a href="{{ route('employee-info.dashboard') }}"
+                <a href="{{ route(\App\Support\EmployeeAccess::landing()) }}"
                 class="erp-module-card text-decoration-none
                         d-flex flex-column align-items-center
                         justify-content-center h-100">

@@ -3711,7 +3711,7 @@ Route::middleware(['auth','role:Admin|Super Admin'])->prefix('hr-payroll/attenda
  });
 
 
-Route::prefix('employee-information')->name('employee-info.')->group(function(){
+Route::middleware('auth')->prefix('employee-information')->name('employee-info.')->group(function(){
  Route::get('/dashboard',[EIC::class,'dashboard'])->name('dashboard');
  Route::get('/employees',[EIC::class,'index'])->name('index');
  Route::get('/employees/create',[EIC::class,'create'])->name('create');

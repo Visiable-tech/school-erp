@@ -58,8 +58,8 @@
 @if(\App\Support\TransportAccess::allows('transport-dashboard.view') && \Illuminate\Support\Facades\Route::has('transport.dashboard'))
 <a class="dropdown-item" href="{{ route('transport.dashboard') }}"><i class="bi bi-bus-front me-2"></i>Transport Management</a>
 @endif
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('employee-info.dashboard'))
-<a class="dropdown-item" href="{{ route('employee-info.dashboard') }}"><i class="bi bi-person-vcard me-2"></i>Employee Information System</a>
+@if(\App\Support\EmployeeAccess::landing() && \Illuminate\Support\Facades\Route::has(\App\Support\EmployeeAccess::landing()))
+<a class="dropdown-item" href="{{ route(\App\Support\EmployeeAccess::landing()) }}"><i class="bi bi-person-vcard me-2"></i>Employee Information System</a>
 @endif
 @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('hr-payroll.dashboard'))
 <a class="dropdown-item" href="{{ route('hr-payroll.dashboard') }}"><i class="bi bi-wallet2 me-2"></i>HR &amp; Payroll Management</a>

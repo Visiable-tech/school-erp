@@ -36,6 +36,7 @@ class ModuleLanding
             [$user->can('front-office.view'), 'front-office.index', 'front-office'],
             [$user->can('student.view'), 'student-information.dashboard', 'students'],
             [TransportAccess::allows('transport-dashboard.view',$user), 'transport.dashboard', 'transport'],
+            [EmployeeAccess::landing($user) !== null, EmployeeAccess::landing($user), 'employee'],
             [$user->can('academic-year.view'), 'academic-years.index', 'academic'],
         ];
         foreach ($options as [$allowed, $route, $module]) {

@@ -19,7 +19,7 @@ $employeeMenu = [
 ];
 @endphp
 @foreach($employeeMenu as $item)
- @if(\Illuminate\Support\Facades\Route::has($item[1]) && ($item[1]!=='hr-payroll.masters.index' || auth()->user()?->hasAnyRole(['Admin','Super Admin'])))
+ @if(\Illuminate\Support\Facades\Route::has($item[1]) && ($item[1]==='hr-payroll.masters.index' ? auth()->user()?->hasAnyRole(['Admin','Super Admin']) : \App\Support\EmployeeAccess::routeAllowed($item[1],$item[2])))
  @php $selected=request()->routeIs($item[1]) && (!$item[2] || collect($item[2])->every(fn($value,$key)=>request()->route($key)===$value)); if(in_array($item[0],['Employee Profile (select employee)','Departments & Categories (report)'])) $selected=$item[0]==='Employee Profile (select employee)' && request()->routeIs('employee-info.edit'); @endphp
  <a href="{{ route($item[1],$item[2]) }}" class="{{ $selected?'active':'' }}"><i class="bi bi-{{ $item[3] }}"></i> {{ $item[0] }}</a>
  @endif

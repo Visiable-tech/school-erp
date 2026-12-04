@@ -84,6 +84,7 @@ class EmployeeInformationController extends Controller {
  private function employee(int $id): ErpEmployee {return $this->employees()->findOrFail($id);}
  private function types(): array {return ['relieved'=>'Relieved Employees','suspension'=>'Employee Suspension','resignation'=>'Resignation','holiday'=>'Employee Holidays','extra_duty'=>'Extra Duties','remark'=>'Employee Remarks','mapping'=>'Employee Organization Mapping'];}
  public function dashboard(Request $request){
+ abort_unless(\App\Support\EmployeeAccess::allows('dashboard','view'),403);
   $school=$this->school(); $today=Carbon::today();
   $years=DB::table('academic_years')->where('school_id',$school)->orderByDesc('start_date')->get();
   $year=$request->filled('academic_year_id') ? $years->firstWhere('id',(int)$request->academic_year_id) : ($years->firstWhere('is_current',1) ?? $years->first(fn($y)=>$y->start_date <= $today->toDateString() && $y->end_date >= $today->toDateString()) ?? $years->first());
@@ -109,7 +110,8 @@ class EmployeeInformationController extends Controller {
   $trend=$years->filter(fn($y)=>$y->start_date <= $asOf->toDateString())->take(3)->reverse()->map(fn($y)=>['year'=>$y->name,'count'=>$all->filter(fn($e)=>$e->joining_date && $e->joining_date->toDateString()<=min($y->end_date,$asOf->toDateString()) && (!$e->date_of_separation || $e->date_of_separation->toDateString()>min($y->end_date,$asOf->toDateString())))->count()])->values();
   return view('employee-information.dashboard',compact('years','year','asOf','staff','active','mix','categories','tenure','joining','exits','probation','confirmed','expiring','compliance','attendance','leaves','celebrations','upcoming','trend'));
  }
- public function index(Request $request){$query=$this->employees();if($request->filled('search')){$s=$request->search;$query->where(fn($q)=>$q->where('name','like',"%{$s}%")->orWhere('employee_code','like',"%{$s}%"));}if($request->filled('status'))$query->where('status',$request->status);if($request->filled('department'))$query->where('department',$request->department);$departments=$this->employees()->whereNotNull('department')->where('department','<>','')->distinct()->orderBy('department')->pluck('department');$employees=$query->orderBy('name')->paginate(20)->withQueryString();return view('employee-information.index',compact('employees','departments'));}
+ public function index(Request $request){
+ abort_unless(\App\Support\EmployeeAccess::allows('records','view'),403);$query=$this->employees();if($request->filled('search')){$s=$request->search;$query->where(fn($q)=>$q->where('name','like',"%{$s}%")->orWhere('employee_code','like',"%{$s}%"));}if($request->filled('status'))$query->where('status',$request->status);if($request->filled('department'))$query->where('department',$request->department);$departments=$this->employees()->whereNotNull('department')->where('department','<>','')->distinct()->orderBy('department')->pluck('department');$employees=$query->orderBy('name')->paginate(20)->withQueryString();return view('employee-information.index',compact('employees','departments'));}
  private function canManageLogins(): bool
 {
     $user = auth()->user();
@@ -149,8 +151,10 @@ class EmployeeInformationController extends Controller {
         })->orderBy('name')->get(['id', 'name']);
     return compact('canManageLogins', 'availableUsers', 'loginRoles', 'designations');
  }
- public function create(){return view('employee-information.form',['employee'=>new ErpEmployee(), 'previewEmployeeCode'=>$this->employeeCodePreview()] + $this->loginFormData());}
- public function edit(int $id){$employee=$this->employee($id);return view('employee-information.form',['employee'=>$employee] + $this->loginFormData($employee));}
+ public function create(){
+ abort_unless(\App\Support\EmployeeAccess::allows('records','create'),403);return view('employee-information.form',['employee'=>new ErpEmployee(), 'previewEmployeeCode'=>$this->employeeCodePreview()] + $this->loginFormData());}
+ public function edit(int $id){
+ abort_unless(\App\Support\EmployeeAccess::allows('records','edit'),403);$employee=$this->employee($id);return view('employee-information.form',['employee'=>$employee] + $this->loginFormData($employee));}
  private function employeeData(Request $request, ?int $id = null): array {
     $data = $request->validate([
       // Employee code is generated server-side; never trust submitted values.
@@ -335,6 +339,7 @@ class EmployeeInformationController extends Controller {
     $employee->update(['user_id'=>$user->id,'create_user_login'=>true]);
  }
  public function store(Request $request){
+ abort_unless(\App\Support\EmployeeAccess::allows('records','create'),403);
     $data=$this->employeeData($request);
     $login=$this->validateLogin($request,null);
     $data['school_id']=$this->school();
@@ -347,6 +352,7 @@ class EmployeeInformationController extends Controller {
     return redirect()->route('employee-info.index')->with('success','Employee added.');
  }
  public function update(Request $request,int $id){
+ abort_unless(\App\Support\EmployeeAccess::allows('records','edit'),403);
     $employee=$this->employee($id);
     $data=$this->employeeData($request,$id);
     $login=$this->validateLogin($request,$employee);
@@ -357,13 +363,22 @@ class EmployeeInformationController extends Controller {
     });
     return redirect()->route('employee-info.index')->with('success','Employee updated.');
  }
- public function destroy(int $id){$e=$this->employee($id);if($e->events()->exists()||$e->certificates()->exists())return back()->with('error','Remove linked records before deleting employee.');$e->delete();return back()->with('success','Employee deleted.');}
- public function eventIndex(Request $request,string $type){abort_unless(isset($this->types()[$type]),404);$events=$this->events()->where('type',$type)->with('employee')->latest('event_date')->paginate(20);$employees=$this->employees()->orderBy('name')->get(['id','name','employee_code']);$title=$this->types()[$type];return view('employee-information.events',compact('events','employees','title','type'));}
- public function eventStore(Request $request,string $type){abort_unless(isset($this->types()[$type]),404);$data=$request->validate(['employee_id'=>'required|integer','event_date'=>'required|date','end_date'=>'nullable|date|after_or_equal:event_date','title'=>'nullable|string|max:255','remarks'=>'nullable|string|max:5000']);$employee=$this->employee((int)$data['employee_id']);$data['school_id']=$this->school();$data['type']=$type;DB::transaction(function()use($data,$employee,$type){ErpEmployeeEvent::create($data);$status=['relieved'=>'relieved','suspension'=>'suspended','resignation'=>'resigned'][$type]??null;if($status)$employee->update(['status'=>$status]);});return back()->with('success','Record saved.');}
- public function eventDestroy(string $type,int $id){abort_unless(isset($this->types()[$type]),404);$this->events()->where('type',$type)->findOrFail($id)->delete();return back()->with('success','Record deleted. Employee status must be reviewed separately.');}
- public function certificates(){ $certificates=ErpEmployeeCertificate::where('school_id',$this->school())->with('employee')->latest()->paginate(20);$employees=$this->employees()->orderBy('name')->get(['id','name','employee_code']);return view('employee-information.certificates',compact('certificates','employees'));}
- public function certificateStore(Request $request){$data=$request->validate(['employee_id'=>'required|integer','title'=>'required|string|max:255','expiry_date'=>'nullable|date','file'=>'required|file|mimes:pdf,jpg,jpeg,png|max:5120']);$this->employee((int)$data['employee_id']);$path=$request->file('file')->store('employee-certificates/'.$this->school(),'public');ErpEmployeeCertificate::create(['school_id'=>$this->school(),'employee_id'=>$data['employee_id'],'title'=>$data['title'],'expiry_date'=>$data['expiry_date']??null,'file_path'=>$path]);return back()->with('success','Certificate uploaded.');}
- public function certificateDownload(int $id){$cert=ErpEmployeeCertificate::where('school_id',$this->school())->findOrFail($id);abort_unless(Storage::disk('public')->exists($cert->file_path),404);return Storage::disk('public')->download($cert->file_path);}
- public function certificateDestroy(int $id){$cert=ErpEmployeeCertificate::where('school_id',$this->school())->findOrFail($id);Storage::disk('public')->delete($cert->file_path);$cert->delete();return back()->with('success','Certificate deleted.');}
- public function reports(Request $request){$query=$this->employees();if($request->filled('department'))$query->where('department',$request->department);if($request->filled('status'))$query->where('status',$request->status);$employees=$query->orderBy('name')->get();$departments=$this->employees()->whereNotNull('department')->distinct()->orderBy('department')->pluck('department');return view('employee-information.reports',compact('employees','departments'));}
+ public function destroy(int $id){
+ abort_unless(\App\Support\EmployeeAccess::allows('records','delete'),403);$e=$this->employee($id);if($e->events()->exists()||$e->certificates()->exists())return back()->with('error','Remove linked records before deleting employee.');$e->delete();return back()->with('success','Employee deleted.');}
+ public function eventIndex(Request $request,string $type){
+ abort_unless(\App\Support\EmployeeAccess::allows($type,'view'),403);abort_unless(isset($this->types()[$type]),404);$events=$this->events()->where('type',$type)->with('employee')->latest('event_date')->paginate(20);$employees=$this->employees()->orderBy('name')->get(['id','name','employee_code']);$title=$this->types()[$type];return view('employee-information.events',compact('events','employees','title','type'));}
+ public function eventStore(Request $request,string $type){
+ abort_unless(\App\Support\EmployeeAccess::allows($type,'create'),403);abort_unless(isset($this->types()[$type]),404);$data=$request->validate(['employee_id'=>'required|integer','event_date'=>'required|date','end_date'=>'nullable|date|after_or_equal:event_date','title'=>'nullable|string|max:255','remarks'=>'nullable|string|max:5000']);$employee=$this->employee((int)$data['employee_id']);$data['school_id']=$this->school();$data['type']=$type;DB::transaction(function()use($data,$employee,$type){ErpEmployeeEvent::create($data);$status=['relieved'=>'relieved','suspension'=>'suspended','resignation'=>'resigned'][$type]??null;if($status)$employee->update(['status'=>$status]);});return back()->with('success','Record saved.');}
+ public function eventDestroy(string $type,int $id){
+ abort_unless(\App\Support\EmployeeAccess::allows($type,'delete'),403);abort_unless(isset($this->types()[$type]),404);$this->events()->where('type',$type)->findOrFail($id)->delete();return back()->with('success','Record deleted. Employee status must be reviewed separately.');}
+ public function certificates(){
+ abort_unless(\App\Support\EmployeeAccess::allows('certificates','view'),403); $certificates=ErpEmployeeCertificate::where('school_id',$this->school())->with('employee')->latest()->paginate(20);$employees=$this->employees()->orderBy('name')->get(['id','name','employee_code']);return view('employee-information.certificates',compact('certificates','employees'));}
+ public function certificateStore(Request $request){
+ abort_unless(\App\Support\EmployeeAccess::allows('certificates','create'),403);$data=$request->validate(['employee_id'=>'required|integer','title'=>'required|string|max:255','expiry_date'=>'nullable|date','file'=>'required|file|mimes:pdf,jpg,jpeg,png|max:5120']);$this->employee((int)$data['employee_id']);$path=$request->file('file')->store('employee-certificates/'.$this->school(),'public');ErpEmployeeCertificate::create(['school_id'=>$this->school(),'employee_id'=>$data['employee_id'],'title'=>$data['title'],'expiry_date'=>$data['expiry_date']??null,'file_path'=>$path]);return back()->with('success','Certificate uploaded.');}
+ public function certificateDownload(int $id){
+ abort_unless(\App\Support\EmployeeAccess::allows('certificates','download'),403);$cert=ErpEmployeeCertificate::where('school_id',$this->school())->findOrFail($id);abort_unless(Storage::disk('public')->exists($cert->file_path),404);return Storage::disk('public')->download($cert->file_path);}
+ public function certificateDestroy(int $id){
+ abort_unless(\App\Support\EmployeeAccess::allows('certificates','delete'),403);$cert=ErpEmployeeCertificate::where('school_id',$this->school())->findOrFail($id);Storage::disk('public')->delete($cert->file_path);$cert->delete();return back()->with('success','Certificate deleted.');}
+ public function reports(Request $request){
+ abort_unless(\App\Support\EmployeeAccess::allows('reports','view'),403);$query=$this->employees();if($request->filled('department'))$query->where('department',$request->department);if($request->filled('status'))$query->where('status',$request->status);$employees=$query->orderBy('name')->get();$departments=$this->employees()->whereNotNull('department')->distinct()->orderBy('department')->pluck('department');return view('employee-information.reports',compact('employees','departments'));}
 }

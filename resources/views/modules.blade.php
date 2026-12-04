@@ -135,7 +135,7 @@
                 </a>
             </div>
         @endif
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('library-centre.dashboard'))
+@if(\App\Support\LibraryAccess::action('dashboard') && \Illuminate\Support\Facades\Route::has('library-centre.dashboard'))
             <div class="erp-module-tile">
                 <a href="{{ route('library-centre.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
                     <i class="bi bi-book erp-module-icon"></i>

@@ -70,7 +70,7 @@
 @if(\App\Support\InventoryAccess::page('dashboard') && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
 <a class="dropdown-item" href="{{ route('inventory-store.dashboard') }}"><i class="bi bi-box-seam me-2"></i>Inventory &amp; Store Management</a>
 @endif
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('library-centre.dashboard'))
+@if(\App\Support\LibraryAccess::action('dashboard') && \Illuminate\Support\Facades\Route::has('library-centre.dashboard'))
 <a class="dropdown-item" href="{{ route('library-centre.dashboard') }}"><i class="bi bi-book me-2"></i>Library Management</a>
 @endif
 @role('Super Admin')

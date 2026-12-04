@@ -39,6 +39,7 @@ class ModuleLanding
             [EmployeeAccess::landing($user) !== null, EmployeeAccess::landing($user), 'employee'],
             [HrAccess::landing($user) !== null, HrAccess::landing($user), 'hr'],
             [InventoryAccess::allows('inventory-dashboard.view',$user), 'inventory-store.dashboard', 'inventory-store'],
+            [LibraryAccess::action('dashboard','view',$user), 'library-centre.dashboard', 'library-centre'],
             [$user->can('academic-year.view'), 'academic-years.index', 'academic'],
         ];
         foreach ($options as [$allowed, $route, $module]) {

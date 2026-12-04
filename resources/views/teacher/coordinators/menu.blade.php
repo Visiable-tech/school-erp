@@ -5,7 +5,7 @@ if($cmUser?->hasRole('Teacher') && !$cmUser->hasRole('Super Admin') && $cmUser->
     $cmAppointments=\Illuminate\Support\Facades\DB::table('academic_coordinators as ac')->join('academic_years as ay','ay.id','=','ac.academic_year_id')->where('ac.school_id',$cmUser->school_id)->where('ay.school_id',$cmUser->school_id)->where('ac.teacher_user_id',$cmUser->id)->where('ac.active',1)->orderByDesc('ay.is_current')->orderByDesc('ay.start_date')->select('ac.*','ay.name as year_name')->get();
     $cmAppointment=$cmAppointments->firstWhere('academic_year_id',request()->integer('academic_year_id')) ?? $cmAppointments->first();
 }
-$cmPermissions=$cmAppointment ? (json_decode($cmAppointment->permissions,true) ?: []) : [];
+$cmPermissions=$cmAppointment ? \App\Support\AcademicOversightAccess::effective($cmUser,json_decode($cmAppointment->permissions,true) ?: []) : [];
 @endphp
 @if($cmUser?->hasRole('Super Admin') && Route::has('teacher.coordinators.index'))
 <a href="{{ route('teacher.coordinators.index') }}" class="{{ request()->routeIs('teacher.coordinators.index')?'active':'' }}"><i class="bi bi-people"></i><span>Coordinator Management</span></a>
@@ -31,7 +31,7 @@ $cmLinks=[
 ];
 @endphp
 @foreach($cmLinks as [$cmRoute,$cmLabel,$cmIcon,$cmParams,$cmPermission])
-@if(Route::has($cmRoute) && ($cmPermission===null || in_array($cmPermission,$cmPermissions,true)))
+@if(Route::has($cmRoute) && ($cmPermission===null ? \App\Support\AcademicOversightAccess::allows($cmUser,$cmRoute==='teacher.coordinators.scope'?'academic-coordinator-scope.view':'academic-coordinator-dashboard.view') : (in_array($cmPermission,$cmPermissions,true) && ($cmRoute!=='teacher.academic-analytics.index' || \App\Support\AcademicOversightAccess::allows($cmUser,'academic-coordinator-dashboard.view')))))
 @php $cmActive=request()->routeIs($cmRoute) && collect($cmParams)->every(fn($v,$k)=>(string)(request()->route($k)??request()->query($k))===(string)$v); @endphp
 <a href="{{ route($cmRoute,$cmParams+['academic_year_id'=>$cmAppointment->academic_year_id]) }}" class="{{ $cmActive?'active':'' }}"><i class="bi bi-{{ $cmIcon }}"></i><span>{{ $cmLabel }}</span></a>
 @endif

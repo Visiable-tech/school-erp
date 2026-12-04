@@ -5,7 +5,7 @@
     @foreach(['overview'=>['school','Academic Overview'],'coordinators'=>['people','Coordinator Reports'],'performance'=>['graph-up','Academic Performance'],'attendance'=>['calendar-check','Attendance Overview'],'curriculum'=>['journal-bookmark','Curriculum & Planning'],'alerts'=>['exclamation-triangle','Key Alerts'],'events'=>['calendar-event','Activities & Events']] as $id=>[$icon,$label])
         <a href="#{{ $id }}"><i class="bi bi-{{ $icon }}"></i> {{ $label }}</a>
     @endforeach
-    @if(Route::has('teacher.academic-analytics.index'))<a href="{{ route('teacher.academic-analytics.index',['academic_year_id'=>$year->id]) }}"><i class="bi bi-graph-up"></i> Detailed Academic Analytics</a>@endif
+    @if(Route::has('teacher.academic-analytics.index') && \App\Support\AcademicOversightAccess::allows(auth()->user(),'principal-analytics.view'))<a href="{{ route('teacher.academic-analytics.index',['academic_year_id'=>$year->id]) }}"><i class="bi bi-graph-up"></i> Detailed Academic Analytics</a>@endif
     @if(auth()->user()->hasRole('Super Admin') && Route::has('dashboard'))<a href="{{ route('dashboard') }}">Back to ERP</a>@endif
     @if(Route::has('logout'))<form method="POST" action="{{ route('logout') }}" class="mt-4">@csrf<button class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-right"></i> Logout</button></form>@endif
 </aside>

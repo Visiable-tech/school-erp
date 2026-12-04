@@ -6,7 +6,9 @@ class AcademicCoordinatorAccess {
  public const PERMISSIONS=['attendance','homework','classwork','assessments','notices','performance','reports','tasks'];
  public function appointment(User $user,int $year) {
   if(!$user->school_id || !$user->status || !$user->hasRole('Teacher')) return null;
-  return DB::table('academic_coordinators')->where('school_id',$user->school_id)->where('academic_year_id',$year)->where('teacher_user_id',$user->id)->where('active',1)->first();
+  $appointment=DB::table('academic_coordinators')->where('school_id',$user->school_id)->where('academic_year_id',$year)->where('teacher_user_id',$user->id)->where('active',1)->first();
+  if($appointment) $appointment->permissions=json_encode(\App\Support\AcademicOversightAccess::effective($user,json_decode($appointment->permissions,true)??[]));
+  return $appointment;
  }
  public function sections(User $user,int $year,?string $permission=null) {
   $q=DB::table('sections as s')->join('school_classes as c','c.id','=','s.school_class_id')->where('s.school_id',$user->school_id)->where('c.school_id',$user->school_id)->where('s.academic_year_id',$year)->where('s.status',1)->where('c.status',1);

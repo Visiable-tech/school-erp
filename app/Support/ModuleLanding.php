@@ -12,7 +12,7 @@ class ModuleLanding
         if (!$user || $user->hasAnyRole(['Admin', 'Super Admin'])) {
             return ['dashboard', 'administration'];
         }
-        if ($user->hasRole('Principal') && Route::has('principal.dashboard')) {
+        if ($user->hasRole('Principal') && AcademicOversightAccess::allows($user,'principal-dashboard.view') && Route::has('principal.dashboard')) {
             return ['principal.dashboard', 'principal'];
         }
         if ($user->hasRole('Teacher') && $user->status && $user->school_id
@@ -24,7 +24,7 @@ class ModuleLanding
                 ->where('ay.school_id', $user->school_id)
                 ->where('ac.teacher_user_id', $user->id)
                 ->where('ac.active', 1)->exists();
-            if ($appointed) return ['teacher.coordinator-monitoring.dashboard', 'teacher'];
+            if ($appointed && AcademicOversightAccess::allows($user,'academic-coordinator-dashboard.view')) return ['teacher.coordinator-monitoring.dashboard', 'teacher'];
         }
         // Only select destinations supported by existing access rules.
         $finance = $user->can('fee-head.view') ? 'fees.dashboard' : ($user->can('accounts.view') ? 'accounts.index' : null);

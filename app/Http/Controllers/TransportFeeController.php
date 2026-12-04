@@ -2,13 +2,15 @@
 namespace App\Http\Controllers;
 use App\Models\{AcademicYear,FeeHead,StudentEnrollment,StudentFeeAssignment,StudentFeeDue,StudentTransportAssignment,TransportRoute,TransportRouteRate,TransportRouteStop,TransportStopRate};
 use Carbon\Carbon;
+use App\Support\TransportAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth,DB};
 use Illuminate\Validation\ValidationException;
 class TransportFeeController extends Controller {
- private function school(){return Auth::user()->school_id;}
+ private function school(){abort_unless(Auth::user()?->school_id,403);return Auth::user()->school_id;}
  public function index()
  {
+  abort_unless(TransportAccess::allows('transport-fees.view'),403);
   $school = $this->school();
   $enrollments = StudentEnrollment::with('student')
       ->where('school_id', $school)->where('is_current', 1)->get();
@@ -35,8 +37,8 @@ class TransportFeeController extends Controller {
       'enrollmentOptions' => $enrollmentOptions,
   ]);
  }
- public function saveRoute(Request $r){$v=$r->validate(['route_id'=>'nullable|integer','code'=>'required|string|max:30','name'=>'required|string|max:255','academic_year_id'=>'required|integer','monthly_amount'=>'required|numeric|min:0','status'=>'nullable|boolean']);$school=$this->school();abort_unless(AcademicYear::where('school_id',$school)->whereKey($v['academic_year_id'])->exists(),422);DB::transaction(function()use($v,$school){$route=isset($v['route_id'])?TransportRoute::where('school_id',$school)->findOrFail($v['route_id']):new TransportRoute();$route->fill(['school_id'=>$school,'code'=>$v['code'],'name'=>$v['name'],'status'=>request()->boolean('status')])->save();TransportRouteRate::updateOrCreate(['transport_route_id'=>$route->id,'academic_year_id'=>$v['academic_year_id']],['monthly_amount'=>$v['monthly_amount']]);});return back()->with('success','Transport route and academic-year rate saved. Existing dues are unchanged.');}
- public function saveStop(Request $r){
+ public function saveRoute(Request $r){abort_unless(TransportAccess::fee('routes',$r->filled('route_id')?'edit':'create'),403);$v=$r->validate(['route_id'=>'nullable|integer','code'=>'required|string|max:30','name'=>'required|string|max:255','academic_year_id'=>'required|integer','monthly_amount'=>'required|numeric|min:0','status'=>'nullable|boolean']);$school=$this->school();abort_unless(AcademicYear::where('school_id',$school)->whereKey($v['academic_year_id'])->exists(),422);DB::transaction(function()use($v,$school){$route=isset($v['route_id'])?TransportRoute::where('school_id',$school)->findOrFail($v['route_id']):new TransportRoute();$route->fill(['school_id'=>$school,'code'=>$v['code'],'name'=>$v['name'],'status'=>request()->boolean('status')])->save();TransportRouteRate::updateOrCreate(['transport_route_id'=>$route->id,'academic_year_id'=>$v['academic_year_id']],['monthly_amount'=>$v['monthly_amount']]);});return back()->with('success','Transport route and academic-year rate saved. Existing dues are unchanged.');}
+ public function saveStop(Request $r){abort_unless(TransportAccess::fee('stops',$r->filled('stop_id')?'edit':'create'),403);
   $v=$r->validate(['stop_id'=>'nullable|integer','transport_route_id'=>'required|integer','name'=>'required|string|max:255','sort_order'=>'required|integer|min:0','academic_year_id'=>'required|integer','monthly_amount'=>'required|numeric|min:0','status'=>'nullable|boolean']);
   $school=$this->school();$route=TransportRoute::where('school_id',$school)->findOrFail($v['transport_route_id']);
   AcademicYear::where('school_id',$school)->findOrFail($v['academic_year_id']);
@@ -46,7 +48,7 @@ class TransportFeeController extends Controller {
    TransportStopRate::updateOrCreate(['transport_route_stop_id'=>$stop->id,'academic_year_id'=>$v['academic_year_id']],['monthly_amount'=>$v['monthly_amount']]);
   });return back()->with('success','Stop and academic-year monthly fee saved. Previously generated dues remain unchanged.');
  }
- public function assign(Request $r){$v=$r->validate(['assignment_id'=>'nullable|integer','student_enrollment_id'=>'required|integer','transport_route_id'=>'required|integer','transport_route_stop_id'=>'required|integer','starts_on'=>'required|date','ends_on'=>'nullable|date|after_or_equal:starts_on']);$school=$this->school();$enrollment=StudentEnrollment::where('school_id',$school)->findOrFail($v['student_enrollment_id']);$route=TransportRoute::where('school_id',$school)->where('status',1)->findOrFail($v['transport_route_id']);$year=AcademicYear::where('school_id',$school)->findOrFail($enrollment->academic_year_id);$stop=TransportRouteStop::where('transport_route_id',$route->id)->where('status',1)->findOrFail($v['transport_route_stop_id']);$rate=TransportStopRate::where('transport_route_stop_id',$stop->id)->where('academic_year_id',$year->id)->firstOrFail();$start=Carbon::parse($v['starts_on']);$end=Carbon::parse($v['ends_on']??$year->end_date);if($start->lt($year->start_date)||$end->gt($year->end_date))throw ValidationException::withMessages(['starts_on'=>'Dates must be within the enrollment academic year.']);DB::transaction(function()use($v,$school,$enrollment,$route,$stop,$rate,$year,$start,$end){
+ public function assign(Request $r){abort_unless(TransportAccess::fee('assignments',$r->filled('assignment_id')?'edit':'create'),403);$v=$r->validate(['assignment_id'=>'nullable|integer','student_enrollment_id'=>'required|integer','transport_route_id'=>'required|integer','transport_route_stop_id'=>'required|integer','starts_on'=>'required|date','ends_on'=>'nullable|date|after_or_equal:starts_on']);$school=$this->school();$enrollment=StudentEnrollment::where('school_id',$school)->findOrFail($v['student_enrollment_id']);$route=TransportRoute::where('school_id',$school)->where('status',1)->findOrFail($v['transport_route_id']);$year=AcademicYear::where('school_id',$school)->findOrFail($enrollment->academic_year_id);$stop=TransportRouteStop::where('transport_route_id',$route->id)->where('status',1)->findOrFail($v['transport_route_stop_id']);$rate=TransportStopRate::where('transport_route_stop_id',$stop->id)->where('academic_year_id',$year->id)->firstOrFail();$start=Carbon::parse($v['starts_on']);$end=Carbon::parse($v['ends_on']??$year->end_date);if($start->lt($year->start_date)||$end->gt($year->end_date))throw ValidationException::withMessages(['starts_on'=>'Dates must be within the enrollment academic year.']);DB::transaction(function()use($v,$school,$enrollment,$route,$stop,$rate,$year,$start,$end){
   $editing = !empty($v['assignment_id']);
   $a = $editing ? StudentTransportAssignment::where('school_id',$school)->lockForUpdate()->findOrFail($v['assignment_id']) : null;
   if ($a && $a->student_enrollment_id != $enrollment->id) {

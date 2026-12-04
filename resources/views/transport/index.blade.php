@@ -24,13 +24,13 @@
     @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
     <div class="card mb-4"><div class="card-header"><h5 class="mb-0" id="transport-routes">Transport Route Master</h5></div><div class="card-body">
-        <form method="POST" action="{{ route('transport.routes.save') }}" id="route-form" class="row g-3">@csrf
+        <form method="POST" action="{{ route('transport.routes.save') }}" id="route-form" class="row g-3" @if(!\App\Support\TransportAccess::fee('routes','create') && !\App\Support\TransportAccess::fee('routes','edit')) hidden @endif>@csrf
             <input type="hidden" name="route_id" value=""><input type="hidden" name="status" value="1">
             <div class="col-md-2"><label class="form-label">Route Code</label><input class="form-control" name="code" required></div>
             <div class="col-md-3"><label class="form-label">Route Name</label><input class="form-control" name="name" required></div>
             <div class="col-md-2"><label class="form-label">Academic Year</label><select class="form-select" name="academic_year_id" required><option value="">Select Year</option>@foreach($years as $year)<option value="{{ $year->id }}">{{ $year->name }}</option>@endforeach</select></div>
             <div class="col-md-2"><label class="form-label">Default Monthly Fee</label><input class="form-control" name="monthly_amount" type="number" min="0" step="0.01" required></div>
-            <div class="col-md-3 d-flex align-items-end gap-2"><button id="route-submit" class="btn btn-primary">Save Route</button><button type="button" class="btn btn-secondary" onclick="resetRoute()">Reset</button></div>
+            <div class="col-md-3 d-flex align-items-end gap-2"><button id="route-submit" @disabled(!\App\Support\TransportAccess::fee('routes','create')) class="btn btn-primary">Save Route</button><button type="button" class="btn btn-secondary" onclick="resetRoute()">Reset</button></div>
         </form>
         <div class="table-responsive mt-4"><table class="table table-bordered table-striped align-middle"><thead><tr><th>Code</th><th>Route</th><th>Academic Year</th><th>Default Monthly Fee</th><th>Action</th></tr></thead><tbody>
             @forelse($routes as $route)
@@ -42,14 +42,14 @@
     </div></div>
 
     <div class="card mb-4"><div class="card-header"><h5 class="mb-0" id="transport-stops">Route Stops &amp; Monthly Fees</h5></div><div class="card-body">
-        <form method="POST" action="{{ route('transport.stops.save') }}" id="stop-form" class="row g-3">@csrf
+        <form method="POST" action="{{ route('transport.stops.save') }}" id="stop-form" class="row g-3" @if(!\App\Support\TransportAccess::fee('stops','create') && !\App\Support\TransportAccess::fee('stops','edit')) hidden @endif>@csrf
             <input type="hidden" name="stop_id" value=""><input type="hidden" name="status" value="1">
             <div class="col-md-3"><label class="form-label">Transport Route</label><select class="form-select" name="transport_route_id" required><option value="">Select Route</option>@foreach($routes as $route)<option value="{{ $route->id }}">{{ $route->name }}</option>@endforeach</select></div>
             <div class="col-md-2"><label class="form-label">Stop Name</label><input class="form-control" name="name" required></div>
             <div class="col-md-1"><label class="form-label">Order</label><input class="form-control" name="sort_order" type="number" min="0" value="1" required></div>
             <div class="col-md-2"><label class="form-label">Academic Year</label><select class="form-select" name="academic_year_id" required><option value="">Select Year</option>@foreach($years as $year)<option value="{{ $year->id }}">{{ $year->name }}</option>@endforeach</select></div>
             <div class="col-md-2"><label class="form-label">Monthly Fee</label><input class="form-control" name="monthly_amount" type="number" min="0" step="0.01" required></div>
-            <div class="col-md-2 d-flex align-items-end gap-2"><button id="stop-submit" class="btn btn-primary">Save Stop</button><button type="button" class="btn btn-secondary" onclick="resetStop()">Reset</button></div>
+            <div class="col-md-2 d-flex align-items-end gap-2"><button id="stop-submit" @disabled(!\App\Support\TransportAccess::fee('stops','create')) class="btn btn-primary">Save Stop</button><button type="button" class="btn btn-secondary" onclick="resetStop()">Reset</button></div>
         </form>
         <div class="table-responsive mt-4"><table class="table table-bordered table-striped align-middle"><thead><tr><th>Route</th><th>Stop</th><th>Order</th><th>Academic Year</th><th>Monthly Fee</th><th>Action</th></tr></thead><tbody>
             @forelse($routes as $route)
@@ -63,7 +63,7 @@
     </div></div>
 
     <div class="card mb-4"><div class="card-header"><h5 class="mb-0" id="transport-assignments">Student Transport Assignment</h5></div><div class="card-body">
-        <form method="POST" action="{{ route('transport.assign') }}" id="assignment-form" class="row g-3">@csrf
+        <form method="POST" action="{{ route('transport.assign') }}" id="assignment-form" class="row g-3" @if(!\App\Support\TransportAccess::fee('assignments','create') && !\App\Support\TransportAccess::fee('assignments','edit')) hidden @endif>@csrf
             <input type="hidden" name="assignment_id" value="">
             <div class="col-md-2"><label class="form-label">Academic Session *</label><select class="form-select" id="transport_year" required><option value="">Select Session</option>@foreach($years as $year)<option value="{{ $year->id }}">{{ $year->name }}</option>@endforeach</select></div>
             <div class="col-md-2"><label class="form-label">Class *</label><select class="form-select" id="transport_class" required disabled><option value="">Select Class</option></select></div>
@@ -73,7 +73,7 @@
             <div class="col-md-2"><label class="form-label">Stop</label><select class="form-select" name="transport_route_stop_id" id="assign_stop" required><option value="">Select Stop</option></select><small id="stop_fee_preview" class="text-success fw-bold"></small></div>
             <div class="col-md-2"><label class="form-label">Start Date</label><input class="form-control" name="starts_on" type="date" required></div>
             <div class="col-md-2"><label class="form-label">End Date</label><input class="form-control" name="ends_on" type="date"></div>
-            <div class="col-md-3"><button id="assignment-submit" class="btn btn-success">Assign Transport</button><button type="button" class="btn btn-secondary" onclick="resetAssignment()">Reset</button></div>
+            <div class="col-md-3"><button id="assignment-submit" @disabled(!\App\Support\TransportAccess::fee('assignments','create')) class="btn btn-success">Assign Transport</button><button type="button" class="btn btn-secondary" onclick="resetAssignment()">Reset</button></div>
         </form>
         <div class="alert alert-info mt-3 mb-0">Student must have an active Fee Assignment. Editing is blocked if transport dues have payment or other financial adjustments.</div>
     </div></div>
@@ -176,15 +176,15 @@ document.addEventListener('DOMContentLoaded', function() {
 function editRoute(b) {
     const f = document.getElementById('route-form');
     for (const [field, value] of Object.entries({route_id:b.dataset.id,code:b.dataset.code,name:b.dataset.name,academic_year_id:b.dataset.year,monthly_amount:b.dataset.amount})) f.elements[field].value=value;
-    document.getElementById('route-submit').textContent='Update Route';f.scrollIntoView({behavior:'smooth'});
+    document.getElementById('route-submit').disabled=false;document.getElementById('route-submit').textContent='Update Route';f.scrollIntoView({behavior:'smooth'});
 }
-function resetRoute() {const f=document.getElementById('route-form');f.reset();f.elements.route_id.value='';document.getElementById('route-submit').textContent='Save Route';}
+function resetRoute() {const f=document.getElementById('route-form');f.reset();f.elements.route_id.value='';document.getElementById('route-submit').disabled=@json(!\App\Support\TransportAccess::fee('routes','create'));document.getElementById('route-submit').textContent='Save Route';}
 function editStop(b) {
     const f=document.getElementById('stop-form');
     for (const [field,value] of Object.entries({stop_id:b.dataset.id,transport_route_id:b.dataset.route,name:b.dataset.name,sort_order:b.dataset.order,academic_year_id:b.dataset.year,monthly_amount:b.dataset.amount})) f.elements[field].value=value;
-    document.getElementById('stop-submit').textContent='Update Stop';f.scrollIntoView({behavior:'smooth'});
+    document.getElementById('stop-submit').disabled=false;document.getElementById('stop-submit').textContent='Update Stop';f.scrollIntoView({behavior:'smooth'});
 }
-function resetStop() {const f=document.getElementById('stop-form');f.reset();f.elements.stop_id.value='';document.getElementById('stop-submit').textContent='Save Stop';}
+function resetStop() {const f=document.getElementById('stop-form');f.reset();f.elements.stop_id.value='';document.getElementById('stop-submit').disabled=@json(!\App\Support\TransportAccess::fee('stops','create'));document.getElementById('stop-submit').textContent='Save Stop';}
 function editAssignment(b) {
     const f=document.getElementById('assignment-form');
     f.elements.assignment_id.value=b.dataset.id;
@@ -196,9 +196,9 @@ function editAssignment(b) {
     refreshStops(b.dataset.stop);
     f.elements.starts_on.value=b.dataset.start;
     f.elements.ends_on.value=b.dataset.end;
-    document.getElementById('assignment-submit').textContent='Update Transport';
+    document.getElementById('assignment-submit').disabled=false;document.getElementById('assignment-submit').textContent='Update Transport';
     f.scrollIntoView({behavior:'smooth'});
 }
-function resetAssignment() {const f=document.getElementById('assignment-form');f.reset();f.elements.assignment_id.value='';filterClasses();refreshStops();document.getElementById('assignment-submit').textContent='Assign Transport';}
+function resetAssignment() {const f=document.getElementById('assignment-form');f.reset();f.elements.assignment_id.value='';filterClasses();refreshStops();document.getElementById('assignment-submit').disabled=@json(!\App\Support\TransportAccess::fee('assignments','create'));document.getElementById('assignment-submit').textContent='Assign Transport';}
 </script>
 @endsection

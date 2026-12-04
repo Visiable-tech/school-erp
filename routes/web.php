@@ -3730,11 +3730,11 @@ Route::prefix('employee-information')->name('employee-info.')->group(function(){
 }); 
 
 
-Route::get('/transport-fees', [\App\Http\Controllers\TransportFeeController::class,'index'])->name('transport.index');
-Route::post('/transport-fees/routes', [\App\Http\Controllers\TransportFeeController::class,'saveRoute'])->name('transport.routes.save');
-Route::post('/transport-fees/assign', [\App\Http\Controllers\TransportFeeController::class,'assign'])->name('transport.assign');
+Route::get('/transport-fees', [\App\Http\Controllers\TransportFeeController::class,'index'])->middleware('auth')->name('transport.index');
+Route::post('/transport-fees/routes', [\App\Http\Controllers\TransportFeeController::class,'saveRoute'])->middleware('auth')->name('transport.routes.save');
+Route::post('/transport-fees/assign', [\App\Http\Controllers\TransportFeeController::class,'assign'])->middleware('auth')->name('transport.assign');
 
-Route::post('/transport-fees/stops', [\App\Http\Controllers\TransportFeeController::class,'saveStop'])->name('transport.stops.save');
+Route::post('/transport-fees/stops', [\App\Http\Controllers\TransportFeeController::class,'saveStop'])->middleware('auth')->name('transport.stops.save');
 
 
 Route::get('/user-management/activity-logs', [UserActivityLogController::class, 'index'])->name('user-activity-logs.index');
@@ -3784,7 +3784,7 @@ require __DIR__.'/front_office.php';
 
 require __DIR__.'/admission_analytics.php';
 
-require __DIR__.'/transport_operations.php';
+
 
 require __DIR__.'/teacher_api.php';
 

@@ -35,6 +35,7 @@ class ModuleLanding
             [$user->can('admission-application.view') && $user->can('admission-enquiry.view'), 'admission.dashboard', 'admission'],
             [$user->can('front-office.view'), 'front-office.index', 'front-office'],
             [$user->can('student.view'), 'student-information.dashboard', 'students'],
+            [TransportAccess::allows('transport-dashboard.view',$user), 'transport.dashboard', 'transport'],
             [$user->can('academic-year.view'), 'academic-years.index', 'academic'],
         ];
         foreach ($options as [$allowed, $route, $module]) {

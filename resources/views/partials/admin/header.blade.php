@@ -55,7 +55,7 @@
 <a class="dropdown-item" href="{{ route($financeLanding) }}"><i class="bi bi-cash-stack me-2"></i>Accounts &amp; Fee Management</a>
 @endif
 
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('transport.dashboard'))
+@if(\App\Support\TransportAccess::allows('transport-dashboard.view') && \Illuminate\Support\Facades\Route::has('transport.dashboard'))
 <a class="dropdown-item" href="{{ route('transport.dashboard') }}"><i class="bi bi-bus-front me-2"></i>Transport Management</a>
 @endif
 @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('employee-info.dashboard'))

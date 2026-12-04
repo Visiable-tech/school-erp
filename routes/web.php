@@ -116,7 +116,7 @@ use App\Http\Controllers\UserActivityLogController;
 Route::get('/', function () {
 
     return auth()->check()
-        ? redirect()->route('dashboard')
+        ? redirect()->route(\App\Support\ModuleLanding::resolve(auth()->user())[0])
         : redirect()->route('login');
 
 });
@@ -175,7 +175,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get(
         '/dashboard',
         [DashboardController::class, 'index']
-    )->name('dashboard');
+    )->middleware('role:Super Admin')->name('dashboard');
 
 
     Route::post(

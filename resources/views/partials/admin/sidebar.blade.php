@@ -1,11 +1,11 @@
 <aside class="admin-sidebar" id="adminSidebar">
-    <div class="sidebar-brand"><a href="/dashboard"><img src="/assets/images/logo.png" style="width:100%;"></a></div>
+    <div class="sidebar-brand"><a href="{{ route(\App\Support\ModuleLanding::resolve(auth()->user())[0]) }}"><img src="/assets/images/logo.png" style="width:100%;"></a></div>
     <div class="sidebar-menu">
         <div class="menu-title">Navigation</div>
-        @if(auth()->user() && auth()->user()->hasAnyRole(['Admin','Super Admin']))
+        @if(auth()->user() && auth()->user()->hasRole('Super Admin'))
             <a href="{{ route('dashboard') }}"><i class="bi bi-grid-3x3-gap"></i> Main Dashboard</a>
         @endif    
-        @if(auth()->user() && auth()->user()->hasAnyRole(['Admin','Super Admin']) && \Illuminate\Support\Facades\Route::has('modules.index'))
+        @if(auth()->user() && \Illuminate\Support\Facades\Route::has('modules.index'))
             <a href="{{ route('modules.index') }}">
                 <i class="bi bi-grid"></i> All Modules
             </a>
@@ -14,10 +14,12 @@
             $routeName = \Illuminate\Support\Facades\Route::currentRouteName() ?? '';
             $path = request()->path();
             $module = 'administration';
-            if (request()->routeIs('dashboard', 'modules.index')) {
+            if (request()->routeIs('dashboard')) {
                 [, $module] = \App\Support\ModuleLanding::resolve(auth()->user());
             }
-            if (str_starts_with($routeName, 'library-centre.')) {
+            if (str_starts_with($routeName, 'principal.')) {
+                $module = 'principal';
+            } elseif (str_starts_with($routeName, 'library-centre.')) {
                 $module = 'library-centre';
             } elseif (request()->is('accounts', 'accounts/*') || str_starts_with($routeName, 'accounts.')) {
                 $module = 'fees';
@@ -56,7 +58,9 @@
                 return preg_match('/^(academic-year\.|school\.|wing\.|class\.|section\.|subject\.|class-subject\.|section-group\.|calendar-event-types\.|school-calendar\.)/', $permission) === 1;
             });
         @endphp
-        @if($module === 'employee')
+        @if($module === 'principal')
+            @include('principal.sidebar')
+        @elseif($module === 'employee')
             @include('partials.admin.menus.employee')
         @elseif($module === 'teacher')
             @include('partials.admin.menus.teacher')

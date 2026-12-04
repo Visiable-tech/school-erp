@@ -30,7 +30,7 @@ class ModuleLanding
         $finance = $user->can('fee-head.view') ? 'fees.dashboard' : ($user->can('accounts.view') ? 'accounts.index' : null);
         $options = [
             [$user->hasRole('Accounts') && $finance, $finance, 'fees'],
-            [$user->hasRole('Teacher'), 'teacher.dashboard', 'teacher'],
+            [$user->hasRole('Teacher') && TeacherAccess::allows('teacher-dashboard.view',$user), 'teacher.dashboard', 'teacher'],
             [$finance !== null, $finance, 'fees'],
             [$user->can('admission-application.view') && $user->can('admission-enquiry.view'), 'admission.dashboard', 'admission'],
             [$user->can('front-office.view'), 'front-office.index', 'front-office'],

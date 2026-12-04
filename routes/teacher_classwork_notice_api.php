@@ -1,7 +1,7 @@
 <?php
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Teacher\{ClassworkController as C,NoticeController as N,TeacherMobileAccess as A};
-Route::prefix('v1/teacher')->middleware(['auth:sanctum',A::class])->group(function(){
+Route::prefix('v1/teacher')->middleware(['auth:sanctum',A::class,\App\Http\Middleware\TeacherApiPermission::class])->group(function(){
  Route::get('classwork/assignments',[C::class,'assignments']);
  Route::get('classwork',[C::class,'index']);
  Route::post('classwork',[C::class,'store']);

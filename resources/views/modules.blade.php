@@ -119,7 +119,7 @@
                 </a>
             </div>
         @endif
-        @if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
+        @if((auth()->user()?->hasAnyRole(['Teacher','Super Admin'])) && \App\Support\TeacherAccess::allows('teacher-dashboard.view') && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
             <div class="erp-module-tile">
                 <a href="{{ route('teacher.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
                     <i class="bi bi-person-workspace erp-module-icon"></i>

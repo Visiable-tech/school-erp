@@ -4,7 +4,7 @@ $tpGroups=[
  ['My Classes & Students','people', [['teacher.students','My Students',[],$tpCore],['teacher-assignments.index','Teacher Assignments',[],$tpUser?->can('teacher-assignment.view')]]],
  ['Class Attendance','calendar-check',[['teacher.attendance.index','Day Wise Attendance',[],$tpCore],['teacher.period-attendance.index','Period Wise Attendance',[],$tpCore],['teacher.student-leaves.index','Student Leaves',[],$tpCore]]],
  ['Homework & Classwork','journal-text',[['teacher.classwork.index','Classwork / Homework'],['teacher.classwork.create','Create Work',[],$tpCore]]],
- ['Lesson Plan & Academic Plan','journal-bookmark',[['teacher.schedule.lessons','Lesson Planning'],['teacher.schedule.timetable','Teacher Timetable'],['teacher.schedule.substitutions','Substitutions']]],
+ ['Lesson Plan & Academic Plan','journal-bookmark',[['teacher.academic-planning.index','My Syllabus & Lesson Plans',[],$tpUser?->hasRole('Teacher')],['teacher.schedule.lessons','Lesson Planning'],['teacher.schedule.timetable','Teacher Timetable'],['teacher.schedule.substitutions','Substitutions']]],
  ['LMS Content & Resources','book',[['teacher.learning.resources','E-Learning Resources'],['teacher.learning.instructions','Teacher Instructions'],['teacher.library.search','Search Library'],['teacher.library.issued','Issued Resources'],['teacher.library.history','Issue / Return History'],['teacher.library.catalog','Manage Catalog',[],$tpAdmin],['teacher.library.issue','Issue Resource',[],$tpAdmin]]],
  ['Assessments & Marks','clipboard-check',[['teacher.examination.index','Assessment Activities'],['teacher.examination.create','Create Assessment'],['teacher.examination.remarks','Term Wise Remarks']]],
  ['Student & Parent Communication','chat-dots',[['teacher.student-notices.index','Notice Dashboard'],['teacher.student-notices.create','Create Notice'],['teacher.communication.inbox','Inbox'],['teacher.communication.sent','Sent'],['teacher.communication.compose','Compose'],['teacher.communication.notices','Circulars',['type'=>'circular']],['teacher.communication.notices','Newsletters',['type'=>'newsletter']],['teacher.communication.notices','Class Broadcasts',['type'=>'broadcast']],['teacher.communication.remarks','Student Remarks']]],
@@ -21,7 +21,7 @@ $tpGroups=[
 
     @if($tpUser?->hasRole('Super Admin') && view()->exists('teacher.monitoring.menu') && \Illuminate\Support\Facades\Route::has('teacher.monitoring.dashboard'))
         @include('teacher.monitoring.menu')
-    @elseif($tpCore && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
+    @elseif($tpCore && \App\Support\TeacherAccess::allows('teacher-dashboard.view',$tpUser) && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
         <a href="{{ route('teacher.dashboard') }}"
            class="{{ request()->routeIs('teacher.dashboard') ? 'active' : '' }}">
             <i class="bi bi-speedometer2"></i>
@@ -36,7 +36,7 @@ $tpGroups=[
 
     @foreach($tpGroups as $idx=>[$label,$icon,$entries])
 @php
-$entries=collect($entries)->filter(fn($e)=>($e[3]??$tpAccess) && \Illuminate\Support\Facades\Route::has($e[0]));
+$entries=collect($entries)->filter(fn($e)=>($e[3]??$tpAccess) && \Illuminate\Support\Facades\Route::has($e[0]) && \App\Support\TeacherAccess::routeAllowed($e[0],$tpUser));
 $active=fn($e)=>request()->routeIs($e[0]) && collect($e[2]??[])->every(fn($v,$k)=>(string)request()->route($k)===(string)$v);
 $open=$entries->contains($active); $menuId='tpLmsGroup'.$idx;
 @endphp

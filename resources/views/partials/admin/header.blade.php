@@ -64,7 +64,7 @@
 @if(\App\Support\HrAccess::landing() && \Illuminate\Support\Facades\Route::has(\App\Support\HrAccess::landing()))
 <a class="dropdown-item" href="{{ route(\App\Support\HrAccess::landing()) }}"><i class="bi bi-wallet2 me-2"></i>HR &amp; Payroll Management</a>
 @endif
-@if((auth()->user()?->hasAnyRole(['Teacher','Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
+@if((auth()->user()?->hasAnyRole(['Teacher','Super Admin'])) && \App\Support\TeacherAccess::allows('teacher-dashboard.view') && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
 <a class="dropdown-item" href="{{ route('teacher.dashboard') }}"><i class="bi bi-person-workspace me-2"></i>Teacher Portal</a>
 @endif
 @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))

@@ -3525,22 +3525,22 @@ Route::middleware('auth')->prefix('admission')->group(function () {
 
 
 Route::middleware(['auth','role:Teacher|Super Admin'])->prefix('teacher')->name('teacher.')->group(function () {
-    Route::get('/dashboard', [TeacherPortalController::class,'dashboard'])->name('dashboard');
-    Route::get('/profile', [TeacherPortalController::class,'profile'])->name('profile');
-    Route::get('/students', [TeacherPortalController::class,'students'])->name('students');
+    Route::get('/dashboard', [TeacherPortalController::class,'dashboard'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-dashboard.view')->name('dashboard');
+    Route::get('/profile', [TeacherPortalController::class,'profile'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-profile.view')->name('profile');
+    Route::get('/students', [TeacherPortalController::class,'students'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-students.view')->name('students');
 
-    Route::get('/attendance',[TeacherAttendanceController::class,'index'])->name('attendance.index');
-    Route::post('/attendance',[TeacherAttendanceController::class,'store'])->name('attendance.store');
-    Route::get('/attendance/monthly-report',[TeacherAttendanceController::class,'report'])->name('attendance.report');
+    Route::get('/attendance',[TeacherAttendanceController::class,'index'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-attendance.view')->name('attendance.index');
+    Route::post('/attendance',[TeacherAttendanceController::class,'store'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-attendance.save')->name('attendance.store');
+    Route::get('/attendance/monthly-report',[TeacherAttendanceController::class,'report'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-attendance.view')->name('attendance.report');
 
     Route::get('/attendance/reports/{report}',[TeacherAttendanceReportController::class,'index'])
-        ->where('report','detail|percentage|absentees')->name('attendance.reports');
+        ->where('report','detail|percentage|absentees')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-attendance.view')->name('attendance.reports');
 
-    Route::get('period-attendance',[TeacherPeriodAttendanceController::class,'index'])->name('period-attendance.index');
-    Route::post('period-attendance',[TeacherPeriodAttendanceController::class,'store'])->name('period-attendance.store');
-    Route::get('student-leaves',[TeacherStudentLeaveController::class,'index'])->name('student-leaves.index');
-    Route::post('student-leaves',[TeacherStudentLeaveController::class,'store'])->name('student-leaves.store');
-    Route::patch('student-leaves/{leave}/review',[TeacherStudentLeaveController::class,'review'])->name('student-leaves.review');    
+    Route::get('period-attendance',[TeacherPeriodAttendanceController::class,'index'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-period-attendance.view')->name('period-attendance.index');
+    Route::post('period-attendance',[TeacherPeriodAttendanceController::class,'store'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-period-attendance.save')->name('period-attendance.store');
+    Route::get('student-leaves',[TeacherStudentLeaveController::class,'index'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-student-leaves.view')->name('student-leaves.index');
+    Route::post('student-leaves',[TeacherStudentLeaveController::class,'store'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-student-leaves.create')->name('student-leaves.store');
+    Route::patch('student-leaves/{leave}/review',[TeacherStudentLeaveController::class,'review'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-student-leaves.review')->name('student-leaves.review');    
     
 });
 
@@ -3555,109 +3555,109 @@ Route::middleware(['auth'])->prefix('teacher-management')->group(function () {
 });
 
 Route::middleware(['auth'])->prefix('teacher/classwork')->name('teacher.classwork.')->group(function () {
- Route::get('/',[TeacherClassworkController::class,'index'])->middleware('role:Teacher|Super Admin|Admin')->name('index');
- Route::get('/create',[TeacherClassworkController::class,'create'])->middleware('role:Teacher|Super Admin')->name('create');
- Route::post('/',[TeacherClassworkController::class,'store'])->middleware('role:Teacher|Super Admin')->name('store');
- Route::get('/{classwork}/edit',[TeacherClassworkController::class,'edit'])->middleware('role:Teacher|Super Admin')->name('edit');
- Route::put('/{classwork}',[TeacherClassworkController::class,'update'])->middleware('role:Teacher|Super Admin')->name('update');
- Route::patch('/{classwork}/review',[TeacherClassworkController::class,'review'])->middleware('permission:teacher-classwork.review')->name('review');
+ Route::get('/',[TeacherClassworkController::class,'index'])->middleware('role:Teacher|Super Admin|Admin')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-classwork.view')->name('index');
+ Route::get('/create',[TeacherClassworkController::class,'create'])->middleware('role:Teacher|Super Admin')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-classwork.create')->name('create');
+ Route::post('/',[TeacherClassworkController::class,'store'])->middleware('role:Teacher|Super Admin')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-classwork.create')->name('store');
+ Route::get('/{classwork}/edit',[TeacherClassworkController::class,'edit'])->middleware('role:Teacher|Super Admin')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-classwork.edit')->name('edit');
+ Route::put('/{classwork}',[TeacherClassworkController::class,'update'])->middleware('role:Teacher|Super Admin')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-classwork.edit')->name('update');
+ Route::patch('/{classwork}/review',[TeacherClassworkController::class,'review'])->middleware('permission:teacher-classwork.review')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-classwork.review')->name('review');
 });
 
 Route::middleware(['auth','role:Teacher|Super Admin|Admin'])->prefix('teacher/examination')->name('teacher.examination.')->group(function(){
- Route::get('/',[TeacherExaminationController::class,'index'])->name('index');
- Route::get('/create',[TeacherExaminationController::class,'create'])->name('create');
- Route::post('/',[TeacherExaminationController::class,'store'])->name('store');
- Route::get('/remarks',[TeacherExaminationController::class,'remarks'])->name('remarks');
- Route::post('/remarks',[TeacherExaminationController::class,'saveRemarks'])->name('remarks.save');
- Route::get('/{id}/marks',[TeacherExaminationController::class,'marks'])->whereNumber('id')->name('marks');
- Route::post('/{id}/marks',[TeacherExaminationController::class,'saveMarks'])->whereNumber('id')->name('marks.save');
+ Route::get('/',[TeacherExaminationController::class,'index'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-assessment.view')->name('index');
+ Route::get('/create',[TeacherExaminationController::class,'create'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-assessment.create')->name('create');
+ Route::post('/',[TeacherExaminationController::class,'store'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-assessment.create')->name('store');
+ Route::get('/remarks',[TeacherExaminationController::class,'remarks'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-term-remarks.view')->name('remarks');
+ Route::post('/remarks',[TeacherExaminationController::class,'saveRemarks'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-term-remarks.save')->name('remarks.save');
+ Route::get('/{id}/marks',[TeacherExaminationController::class,'marks'])->whereNumber('id')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-marks.view')->name('marks');
+ Route::post('/{id}/marks',[TeacherExaminationController::class,'saveMarks'])->whereNumber('id')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-marks.save')->name('marks.save');
 });
 
 
 Route::middleware(['auth','role:Teacher|Super Admin|Admin'])->prefix('teacher/examination')->name('teacher.examination.')->group(function(){
- Route::get('/health',[TeacherExaminationExtensionController::class,'health'])->name('health');
- Route::post('/health',[TeacherExaminationExtensionController::class,'saveHealth'])->name('health.save');
- Route::get('/skills',[TeacherExaminationExtensionController::class,'skills'])->name('skills');
- Route::post('/skills/add',[TeacherExaminationExtensionController::class,'addSkill'])->name('skills.add');
- Route::post('/skills/save',[TeacherExaminationExtensionController::class,'saveSkills'])->name('skills.save');
- Route::get('/student-reports',[TeacherExaminationExtensionController::class,'reports'])->name('student-reports');
+ Route::get('/health',[TeacherExaminationExtensionController::class,'health'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-health.view')->name('health');
+ Route::post('/health',[TeacherExaminationExtensionController::class,'saveHealth'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-health.save')->name('health.save');
+ Route::get('/skills',[TeacherExaminationExtensionController::class,'skills'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-skills.view')->name('skills');
+ Route::post('/skills/add',[TeacherExaminationExtensionController::class,'addSkill'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-skills.save')->name('skills.add');
+ Route::post('/skills/save',[TeacherExaminationExtensionController::class,'saveSkills'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-skills.save')->name('skills.save');
+ Route::get('/student-reports',[TeacherExaminationExtensionController::class,'reports'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-student-reports.view')->name('student-reports');
 });
 
 Route::middleware(['auth','role:Teacher|Super Admin|Admin'])->prefix('teacher/communication')
  ->name('teacher.communication.')->group(function(){
-  Route::get('/inbox',[TeacherCommunicationController::class,'inbox'])->name('inbox');
-  Route::get('/sent',[TeacherCommunicationController::class,'sent'])->name('sent');
-  Route::get('/compose',[TeacherCommunicationController::class,'compose'])->name('compose');
-  Route::post('/send',[TeacherCommunicationController::class,'send'])->name('send');
-  Route::get('/message/{message}',[TeacherCommunicationController::class,'showMessage'])->whereNumber('message')->name('message');
-  Route::get('/notices/{type}',[TeacherCommunicationController::class,'notices'])->where('type','circular|broadcast|newsletter')->name('notices');
-  Route::get('/notices/{type}/create',[TeacherCommunicationController::class,'createNotice'])->where('type','circular|broadcast|newsletter')->name('notices.create');
-  Route::post('/notices/{type}',[TeacherCommunicationController::class,'storeNotice'])->where('type','circular|broadcast|newsletter')->name('notices.store');
-  Route::get('/remarks',[TeacherCommunicationController::class,'remarks'])->name('remarks');
-  Route::post('/remarks',[TeacherCommunicationController::class,'storeRemark'])->name('remarks.store');
+  Route::get('/inbox',[TeacherCommunicationController::class,'inbox'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-messages.view')->name('inbox');
+  Route::get('/sent',[TeacherCommunicationController::class,'sent'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-messages.view')->name('sent');
+  Route::get('/compose',[TeacherCommunicationController::class,'compose'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-messages.send')->name('compose');
+  Route::post('/send',[TeacherCommunicationController::class,'send'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-messages.send')->name('send');
+  Route::get('/message/{message}',[TeacherCommunicationController::class,'showMessage'])->whereNumber('message')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-messages.view')->name('message');
+  Route::get('/notices/{type}',[TeacherCommunicationController::class,'notices'])->where('type','circular|broadcast|newsletter')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-communication.view')->name('notices');
+  Route::get('/notices/{type}/create',[TeacherCommunicationController::class,'createNotice'])->where('type','circular|broadcast|newsletter')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-communication.create')->name('notices.create');
+  Route::post('/notices/{type}',[TeacherCommunicationController::class,'storeNotice'])->where('type','circular|broadcast|newsletter')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-communication.create')->name('notices.store');
+  Route::get('/remarks',[TeacherCommunicationController::class,'remarks'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-student-remarks.view')->name('remarks');
+  Route::post('/remarks',[TeacherCommunicationController::class,'storeRemark'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-student-remarks.save')->name('remarks.store');
  });
 
 Route::middleware(['auth','role:Teacher|Admin|Super Admin'])
  ->prefix('teacher/library')->name('teacher.library.')->group(function(){
-  Route::get('/search',[TeacherLibraryController::class,'search'])->name('search');
-  Route::get('/issued',[TeacherLibraryController::class,'issued'])->name('issued');
-  Route::get('/history',[TeacherLibraryController::class,'history'])->name('history');
-  Route::get('/catalog',[TeacherLibraryController::class,'catalog'])->name('catalog');
-  Route::post('/catalog',[TeacherLibraryController::class,'storeBook'])->name('catalog.store');
-  Route::get('/issue',[TeacherLibraryController::class,'issueForm'])->name('issue');
-  Route::post('/issue',[TeacherLibraryController::class,'issue'])->name('issue.store');
-  Route::post('/return/{loan}',[TeacherLibraryController::class,'returnBook'])->whereNumber('loan')->name('return');
+  Route::get('/search',[TeacherLibraryController::class,'search'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-library.view')->name('search');
+  Route::get('/issued',[TeacherLibraryController::class,'issued'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-library.view')->name('issued');
+  Route::get('/history',[TeacherLibraryController::class,'history'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-library.view')->name('history');
+  Route::get('/catalog',[TeacherLibraryController::class,'catalog'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-library-admin.view')->name('catalog');
+  Route::post('/catalog',[TeacherLibraryController::class,'storeBook'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-library-admin.create')->name('catalog.store');
+  Route::get('/issue',[TeacherLibraryController::class,'issueForm'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-library-admin.issue')->name('issue');
+  Route::post('/issue',[TeacherLibraryController::class,'issue'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-library-admin.issue')->name('issue.store');
+  Route::post('/return/{loan}',[TeacherLibraryController::class,'returnBook'])->whereNumber('loan')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-library-admin.return')->name('return');
  });
 
 
  Route::middleware(['auth','role:Teacher|Admin|Super Admin'])->prefix('teacher/staff-attendance')
  ->name('teacher.staff-attendance.')->group(function(){
-  Route::get('/daily',[TeacherStaffAttendanceController::class,'daily'])->name('daily');
-  Route::post('/daily',[TeacherStaffAttendanceController::class,'mark'])->name('daily.mark');
-  Route::get('/monthly',[TeacherStaffAttendanceController::class,'monthly'])->name('monthly');
-  Route::get('/leaves',[TeacherStaffAttendanceController::class,'leaves'])->name('leaves');
-  Route::post('/leaves',[TeacherStaffAttendanceController::class,'requestLeave'])->name('leaves.store');
-  Route::get('/changes',[TeacherStaffAttendanceController::class,'changes'])->name('changes');
-  Route::post('/changes',[TeacherStaffAttendanceController::class,'requestChange'])->name('changes.store');
+  Route::get('/daily',[TeacherStaffAttendanceController::class,'daily'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-staff-attendance.view')->name('daily');
+  Route::post('/daily',[TeacherStaffAttendanceController::class,'mark'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-staff-attendance.save')->name('daily.mark');
+  Route::get('/monthly',[TeacherStaffAttendanceController::class,'monthly'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-staff-attendance.view')->name('monthly');
+  Route::get('/leaves',[TeacherStaffAttendanceController::class,'leaves'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-staff-leave.view')->name('leaves');
+  Route::post('/leaves',[TeacherStaffAttendanceController::class,'requestLeave'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-staff-leave.create')->name('leaves.store');
+  Route::get('/changes',[TeacherStaffAttendanceController::class,'changes'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-attendance-changes.view')->name('changes');
+  Route::post('/changes',[TeacherStaffAttendanceController::class,'requestChange'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-attendance-changes.create')->name('changes.store');
   Route::post('/review/{kind}/{id}',[TeacherStaffAttendanceController::class,'review'])
-   ->where(['kind'=>'leave|change','id'=>'[0-9]+'])->name('review');
+   ->where(['kind'=>'leave|change','id'=>'[0-9]+'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-staff-review.review')->name('review');
  });
 
  Route::middleware(['auth','role:Teacher|Admin|Super Admin'])->prefix('teacher/payroll')
  ->name('teacher.payroll.')->group(function(){
-  Route::get('/balances',[TeacherPayrollExtensionController::class,'balances'])->name('balances');
-  Route::post('/balances',[TeacherPayrollExtensionController::class,'saveEntitlement'])->name('balances.store');
-  Route::get('/investments',[TeacherPayrollExtensionController::class,'investments'])->name('investments');
-  Route::post('/investments',[TeacherPayrollExtensionController::class,'saveInvestment'])->name('investments.store');
-  Route::get('/resignations',[TeacherPayrollExtensionController::class,'resignations'])->name('resignations');
-  Route::post('/resignations',[TeacherPayrollExtensionController::class,'saveResignation'])->name('resignations.store');
+  Route::get('/balances',[TeacherPayrollExtensionController::class,'balances'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-leave-balances.view')->name('balances');
+  Route::post('/balances',[TeacherPayrollExtensionController::class,'saveEntitlement'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-leave-balances.save')->name('balances.store');
+  Route::get('/investments',[TeacherPayrollExtensionController::class,'investments'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-investments.view')->name('investments');
+  Route::post('/investments',[TeacherPayrollExtensionController::class,'saveInvestment'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-investments.create')->name('investments.store');
+  Route::get('/resignations',[TeacherPayrollExtensionController::class,'resignations'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-resignations.view')->name('resignations');
+  Route::post('/resignations',[TeacherPayrollExtensionController::class,'saveResignation'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-resignations.create')->name('resignations.store');
   Route::post('/review/{kind}/{id}',[TeacherPayrollExtensionController::class,'review'])
-   ->where(['kind'=>'investment|resignation','id'=>'[0-9]+'])->name('review');
-  Route::get('/summary',[TeacherPayrollExtensionController::class,'summary'])->name('summary');
+   ->where(['kind'=>'investment|resignation','id'=>'[0-9]+'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-payroll-review.review')->name('review');
+  Route::get('/summary',[TeacherPayrollExtensionController::class,'summary'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-payroll-summary.view')->name('summary');
  });
 
 Route::middleware(['auth','role:Teacher|Admin|Super Admin'])->prefix('teacher/performance')
  ->name('teacher.performance.')->group(function(){
-  Route::get('/self',[TeacherPerformanceController::class,'selfIndex'])->name('self');
-  Route::get('/team',[TeacherPerformanceController::class,'teamIndex'])->name('team');
-  Route::get('/create/{type}',[TeacherPerformanceController::class,'create'])->where('type','self|team')->name('create');
-  Route::post('/create/{type}',[TeacherPerformanceController::class,'store'])->where('type','self|team')->name('store');
-  Route::get('/review/{review}',[TeacherPerformanceController::class,'show'])->whereNumber('review')->name('show');
-  Route::post('/review/{review}',[TeacherPerformanceController::class,'review'])->whereNumber('review')->name('review');
+  Route::get('/self',[TeacherPerformanceController::class,'selfIndex'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-self-performance.view')->name('self');
+  Route::get('/team',[TeacherPerformanceController::class,'teamIndex'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-team-performance.view')->name('team');
+  Route::get('/create/{type}',[TeacherPerformanceController::class,'create'])->where('type','self|team')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-performance.create')->name('create');
+  Route::post('/create/{type}',[TeacherPerformanceController::class,'store'])->where('type','self|team')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-performance.create')->name('store');
+  Route::get('/review/{review}',[TeacherPerformanceController::class,'show'])->whereNumber('review')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-performance.view')->name('show');
+  Route::post('/review/{review}',[TeacherPerformanceController::class,'review'])->whereNumber('review')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-performance.review')->name('review');
  });
 
 
  Route::middleware(['auth','role:Teacher|Admin|Super Admin'])->prefix('teacher/operations')->name('teacher.operations.')->group(function(){
- Route::get('/gallery',[TeacherOperationsController::class,'gallery'])->name('gallery');
- Route::post('/gallery',[TeacherOperationsController::class,'upload'])->name('gallery.upload');
- Route::delete('/gallery/{id}',[TeacherOperationsController::class,'deleteImage'])->whereNumber('id')->name('gallery.delete');
- Route::get('/inventory',[TeacherOperationsController::class,'inventory'])->name('inventory');
- Route::post('/inventory/items',[TeacherOperationsController::class,'addItem'])->name('inventory.items');
- Route::post('/inventory/requests',[TeacherOperationsController::class,'requestItem'])->name('inventory.request');
- Route::post('/inventory/requests/{id}/review',[TeacherOperationsController::class,'reviewItem'])->whereNumber('id')->name('inventory.review');
- Route::get('/tickets',[TeacherOperationsController::class,'tickets'])->name('tickets');
- Route::post('/tickets',[TeacherOperationsController::class,'createTicket'])->name('tickets.store');
- Route::post('/tickets/{id}',[TeacherOperationsController::class,'updateTicket'])->whereNumber('id')->name('tickets.update');
+ Route::get('/gallery',[TeacherOperationsController::class,'gallery'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-gallery.view')->name('gallery');
+ Route::post('/gallery',[TeacherOperationsController::class,'upload'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-gallery.create')->name('gallery.upload');
+ Route::delete('/gallery/{id}',[TeacherOperationsController::class,'deleteImage'])->whereNumber('id')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-gallery.delete')->name('gallery.delete');
+ Route::get('/inventory',[TeacherOperationsController::class,'inventory'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-inventory.view')->name('inventory');
+ Route::post('/inventory/items',[TeacherOperationsController::class,'addItem'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-inventory.manage')->name('inventory.items');
+ Route::post('/inventory/requests',[TeacherOperationsController::class,'requestItem'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-inventory.create')->name('inventory.request');
+ Route::post('/inventory/requests/{id}/review',[TeacherOperationsController::class,'reviewItem'])->whereNumber('id')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-inventory.review')->name('inventory.review');
+ Route::get('/tickets',[TeacherOperationsController::class,'tickets'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-tickets.view')->name('tickets');
+ Route::post('/tickets',[TeacherOperationsController::class,'createTicket'])->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-tickets.create')->name('tickets.store');
+ Route::post('/tickets/{id}',[TeacherOperationsController::class,'updateTicket'])->whereNumber('id')->middleware(\App\Http\Middleware\TeacherPermission::class.':teacher-tickets.manage')->name('tickets.update');
 });
 
 

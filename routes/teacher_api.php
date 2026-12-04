@@ -6,7 +6,7 @@ use App\Http\Controllers\Api\Teacher\StudentAttendanceController;
 
 Route::prefix('v1/teacher')->group(function(){
     Route::post('login',[T::class,'login'])->middleware('throttle:10,1');
-    Route::middleware('auth:sanctum')->group(function(){
+    Route::middleware(['auth:sanctum',\App\Http\Middleware\TeacherApiPermission::class])->group(function(){
         foreach(['profile'=>'profile','dashboard'=>'dashboard','assignments'=>'classes','assignments/{assignment}/students'=>'roster','payslips'=>'payslips','feeds/{feed}'=>'feed'] as $path=>$method) Route::get($path,[T::class,$method]);
         Route::post('logout',[T::class,'logout']); Route::post('change-password',[T::class,'password']); Route::post('messages',[T::class,'send']);
         Route::get('assignments/{assignment}/attendance',[T::class,'attendance']); Route::post('assignments/{assignment}/attendance',[T::class,'saveAttendance']);
@@ -16,7 +16,7 @@ Route::prefix('v1/teacher')->group(function(){
 });
 
 
-Route::prefix('v1/teacher/student-attendance')->middleware('auth:sanctum')->group(function(){
+Route::prefix('v1/teacher/student-attendance')->middleware(['auth:sanctum',\App\Http\Middleware\TeacherApiPermission::class])->group(function(){
     Route::get('classes',[StudentAttendanceController::class,'classes']);
     Route::get('sections',[StudentAttendanceController::class,'sections']);
     Route::get('students',[StudentAttendanceController::class,'students']);

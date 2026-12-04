@@ -3669,7 +3669,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 
-Route::middleware(['auth','role:Admin|Super Admin'])->prefix('hr-payroll')
+Route::middleware(['auth'])->prefix('hr-payroll')
  ->name('hr-payroll.')->group(function(){
   Route::get('/masters/{category}',[HrPayrollMasterController::class,'index'])->name('masters.index');
   Route::get('/masters/{category}/create',[HrPayrollMasterController::class,'create'])->name('masters.create');
@@ -3682,7 +3682,7 @@ Route::middleware(['auth','role:Admin|Super Admin'])->prefix('hr-payroll')
 Route::middleware(['auth'])->prefix('hr-payroll/processing')->name('hr-payroll.processing.')->group(function(){
  Route::get('/payslips',[HrPayrollProcessingController::class,'slips'])->name('slips');
  Route::get('/payslips/{id}',[HrPayrollProcessingController::class,'showSlip'])->whereNumber('id')->name('slips.show');
- Route::middleware('role:Admin|Super Admin')->group(function(){
+ Route::group([],function(){
   Route::get('/profiles',[HrPayrollProcessingController::class,'profiles'])->name('profiles');
   Route::post('/profiles',[HrPayrollProcessingController::class,'saveProfile'])->name('profiles.save');
   Route::get('/advances',[HrPayrollProcessingController::class,'advances'])->name('advances');
@@ -3698,7 +3698,7 @@ Route::middleware(['auth'])->prefix('hr-payroll/processing')->name('hr-payroll.p
 });
 
 
-Route::middleware(['auth','role:Admin|Super Admin'])->prefix('hr-payroll/attendance')
+Route::middleware(['auth'])->prefix('hr-payroll/attendance')
  ->name('hr-payroll.attendance.')->group(function(){
   Route::get('/daily',[HrAttendancePhase3Controller::class,'attendance'])->name('daily');
   Route::post('/daily',[HrAttendancePhase3Controller::class,'saveAttendance'])->name('daily.store');

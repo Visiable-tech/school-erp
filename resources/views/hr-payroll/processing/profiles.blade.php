@@ -5,7 +5,7 @@
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger">{{ implode(' | ',$errors->all()) }}</div>@endif
 <div class="card mb-3"><div class="card-header">Add / Update Salary Structure</div><div class="card-body">
-<form method="POST" action="{{ route('hr-payroll.processing.profiles.save') }}" class="row g-3">@csrf
+@if(\App\Support\HrAccess::routeAllowed('hr-payroll.processing.profiles.save'))<form method="POST" action="{{ route('hr-payroll.processing.profiles.save') }}" class="row g-3">@csrf
 <div class="col-md-6"><label>Employee</label><select name="user_id" class="form-select" required><option value="">Select employee</option>
 @foreach($staff as $person)<option value="{{ $person->id }}">{{ $person->name }} ({{ $person->email }})</option>@endforeach
 </select></div>
@@ -14,7 +14,7 @@
 <div class="col-md-3"><label>{{ $label }} (₹ / month)</label><input type="number" name="{{ $field }}" value="{{ old($field,0) }}" min="0" step="0.01" class="form-control" required></div>
 @endforeach
 <div class="col-12"><button class="btn btn-primary">Save Structure</button></div>
-</form></div></div>
+</form>@endif</div></div>
 <div class="table-responsive"><table class="table table-bordered table-striped"><thead><tr><th>Employee</th><th>Basic</th><th>HRA</th><th>Allowances</th><th>Other Earnings</th><th>PF</th><th>PT</th><th>TDS</th><th>Other Ded.</th><th>Active</th></tr></thead><tbody>
 @forelse($profiles as $p)<tr><td>{{ $p->name }}</td><td>{{ $p->basic }}</td><td>{{ $p->hra }}</td><td>{{ $p->allowance }}</td><td>{{ $p->other_earning }}</td><td>{{ $p->pf }}</td><td>{{ $p->professional_tax }}</td><td>{{ $p->tds }}</td><td>{{ $p->other_deduction }}</td><td>{{ $p->is_active?'Yes':'No' }}</td></tr>
 @empty<tr><td colspan="10">No salary structures yet.</td></tr>@endforelse

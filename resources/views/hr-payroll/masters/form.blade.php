@@ -3,7 +3,7 @@
 @section('content')
 <div class="container-fluid"><h4>{{ $item?'Edit':'Add' }} {{ $title }}</h4>
 @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-<form method="POST" action="{{ $item?route('hr-payroll.masters.update',[$category,$item->id]):route('hr-payroll.masters.store',$category) }}">@csrf
+@if(\App\Support\HrAccess::routeAllowed('hr-payroll.masters.update'))<form method="POST" action="{{ $item?route('hr-payroll.masters.update',[$category,$item->id]):route('hr-payroll.masters.store',$category) }}">@csrf
 @if($item)@method('PUT')@endif
 <div class="card"><div class="card-body"><div class="row g-3">
 <div class="col-md-6"><label class="form-label">Name *</label><input name="name" class="form-control" maxlength="150" required value="{{ old('name',$item->name??'') }}"></div>
@@ -30,5 +30,5 @@
 <div class="col-12"><label class="form-label">Description / Configuration Notes</label><textarea name="description" rows="3" class="form-control">{{ old('description',$item->description??'') }}</textarea></div>
 @endif
 <div class="col-12"><button class="btn btn-danger">Save</button> <a href="{{ route('hr-payroll.masters.index',$category) }}" class="btn btn-outline-secondary">Cancel</a></div>
-</div></div></div></form></div>
+</div></div></div></form>@endif</div>
 @endsection

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 class HrDashboardController extends Controller {
  public function index(Request $r) {
-  abort_unless($r->user()->hasAnyRole(['Admin','Super Admin']) && $r->user()->school_id,403);
+  \App\Support\HrAccess::enforce($r);
   $school=(int)$r->user()->school_id; $today=Carbon::today();
   $q=fn($t)=>DB::table($t)->where($t.'.school_id',$school);
   $years=$q('academic_years')->orderByDesc('start_date')->get();

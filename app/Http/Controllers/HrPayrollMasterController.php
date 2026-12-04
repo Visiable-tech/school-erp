@@ -21,7 +21,7 @@ class HrPayrollMasterController extends Controller {
  ];
  private function school(Request $r):int {
   abort_unless($r->user()?->school_id,403,'Assign your user to a school');
-  abort_unless($r->user()->hasAnyRole(['Admin','Super Admin']),403,'HR administrator access required');
+  \App\Support\HrAccess::enforce($r);
   return (int)$r->user()->school_id;
  }
  private function config(string $category):array {

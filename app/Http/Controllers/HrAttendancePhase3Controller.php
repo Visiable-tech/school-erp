@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 class HrAttendancePhase3Controller extends Controller {
  private function school(Request $r):int {
   abort_unless($r->user()?->school_id,403,'School assignment required');
-  abort_unless($r->user()->hasAnyRole(['Admin','Super Admin']),403);
+  \App\Support\HrAccess::enforce($r);
   return (int)$r->user()->school_id;
  }
  private function staff(int $school) {

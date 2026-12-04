@@ -1,5 +1,5 @@
 {{-- HR & Payroll — Admin and Super Admin only --}}
-        @hasanyrole('Admin|Super Admin')
+        @if(\App\Support\HrAccess::landing() || \App\Support\HrAccess::allows('masters.view') || auth()->user()?->hasAnyRole(['Admin','Super Admin']))
             @php
                 $hrOpen = request()->routeIs('hr-payroll.*', 'teacher.staff-attendance.*', 'teacher.payroll.*', 'teacher.performance.team');
                 $hrMasterCategories = ['statuses', 'leave-types', 'designations', 'key-responsibility-areas', 'other-income-heads', 'kra-sections'];
@@ -20,10 +20,10 @@
             <div id="hrPayrollMain" class="collapse {{ $hrOpen ? 'show' : '' }}">
                 <div class="sidebar-submenu">
                     @if(\Illuminate\Support\Facades\Route::has('hr-payroll.dashboard'))
-                    <a href="{{ route('hr-payroll.dashboard') }}" class="{{ request()->routeIs('hr-payroll.dashboard') ? 'active' : '' }}">HR & Payroll Dashboard</a>
+                    @if(\App\Support\HrAccess::routeAllowed('hr-payroll.dashboard'))<a href="{{ route('hr-payroll.dashboard') }}" class="{{ request()->routeIs('hr-payroll.dashboard') ? 'active' : '' }}">HR & Payroll Dashboard</a>@endif
                     @endif
                     <span class="d-block px-3 py-2 text-white-50 small">Recruitment & Hiring — Pending</span>
-                    @if(\Illuminate\Support\Facades\Route::has('employee-info.create'))<a href="{{ route('employee-info.create') }}">Onboarding & Induction (Add Employee)</a>@endif
+                    @if(\Illuminate\Support\Facades\Route::has('employee-info.create'))@if(\App\Support\HrAccess::routeAllowed('employee-info.create'))<a href="{{ route('employee-info.create') }}">Onboarding & Induction (Add Employee)</a>@endif@endif
 
                     <a data-bs-toggle="collapse" href="#hrMasters" role="button"
                        aria-expanded="{{ $hrMasterOpen ? 'true' : 'false' }}"
@@ -35,7 +35,7 @@
                         <div class="sidebar-submenu">
                             @foreach(['statuses'=>'Statuses','leave-types'=>'Leave Types','designations'=>'Designations','key-responsibility-areas'=>'Key Responsibility Areas','other-income-heads'=>'Other Income Heads','kra-sections'=>'KRA Sections'] as $slug=>$label)
                                 @if(\Illuminate\Support\Facades\Route::has('hr-payroll.masters.index'))
-                                    <a href="{{ route('hr-payroll.masters.index', $slug) }}" class="{{ request()->routeIs('hr-payroll.masters.*') && request()->route('category') === $slug ? 'active' : '' }}">{{ $label }}</a>
+                                    @if(\App\Support\HrAccess::routeAllowed('hr-payroll.masters.index'))<a href="{{ route('hr-payroll.masters.index', $slug) }}" class="{{ request()->routeIs('hr-payroll.masters.*') && request()->route('category') === $slug ? 'active' : '' }}">{{ $label }}</a>@endif
                                 @endif
                             @endforeach
                         </div>
@@ -51,7 +51,7 @@
                         <div class="sidebar-submenu">
                             @foreach(['financial-years'=>'Financial Years','loan-advance-types'=>'Loan/Adv. Types','shifts'=>'Shifts','leave-policies'=>'Leave Policies','component-groups'=>'Component Groups','salary-components'=>'Salary Components','packages'=>'Packages','configurations'=>'Configuration','leave-approval-process'=>'Leave Approval Process','attendance-change-approval'=>'Att. Ch. Approval Process','kra-groups'=>'KRA Groups','overtime-configurations'=>'Overtime Config.','notification-configurations'=>'Auto Notification Config','variable-compensation-rates'=>'Variable Comp. Rates','increment-groups'=>'Increment Groups'] as $slug=>$label)
                                 @if(\Illuminate\Support\Facades\Route::has('hr-payroll.masters.index'))
-                                    <a href="{{ route('hr-payroll.masters.index', $slug) }}" class="{{ request()->routeIs('hr-payroll.masters.*') && request()->route('category') === $slug ? 'active' : '' }}">{{ $label }}</a>
+                                    @if(\App\Support\HrAccess::routeAllowed('hr-payroll.masters.index'))<a href="{{ route('hr-payroll.masters.index', $slug) }}" class="{{ request()->routeIs('hr-payroll.masters.*') && request()->route('category') === $slug ? 'active' : '' }}">{{ $label }}</a>@endif
                                 @endif
                             @endforeach
                         </div>
@@ -67,14 +67,14 @@
                         <div class="sidebar-submenu">
                             @foreach(['daily'=>'Daily Attendance','shifts'=>'Employee Shift Assignments','overtime'=>'Monthly Overtime','paid-days'=>'Salary Days Calculation'] as $route=>$label)
                                 @if(\Illuminate\Support\Facades\Route::has('hr-payroll.attendance.'.$route))
-                                    <a href="{{ route('hr-payroll.attendance.'.$route) }}" class="{{ request()->routeIs('hr-payroll.attendance.'.$route) ? 'active' : '' }}">{{ $label }}</a>
+                                    @if(\App\Support\HrAccess::routeAllowed('hr-payroll.attendance.'.$route))<a href="{{ route('hr-payroll.attendance.'.$route) }}" class="{{ request()->routeIs('hr-payroll.attendance.'.$route) ? 'active' : '' }}">{{ $label }}</a>@endif
                                 @endif
                             @endforeach
                             @if(\Illuminate\Support\Facades\Route::has('teacher.staff-attendance.monthly'))
-                                <a href="{{ route('teacher.staff-attendance.monthly') }}" class="{{ request()->routeIs('teacher.staff-attendance.monthly') ? 'active' : '' }}">Monthly Attendance Detail</a>
+                                @if(\App\Support\HrAccess::routeAllowed('teacher.staff-attendance.monthly'))<a href="{{ route('teacher.staff-attendance.monthly') }}" class="{{ request()->routeIs('teacher.staff-attendance.monthly') ? 'active' : '' }}">Monthly Attendance Detail</a>@endif
                             @endif
                             @if(\Illuminate\Support\Facades\Route::has('teacher.staff-attendance.changes'))
-                                <a href="{{ route('teacher.staff-attendance.changes') }}" class="{{ request()->routeIs('teacher.staff-attendance.changes') ? 'active' : '' }}">Attendance Change Requests / Approval</a>
+                                @if(\App\Support\HrAccess::routeAllowed('teacher.staff-attendance.changes'))<a href="{{ route('teacher.staff-attendance.changes') }}" class="{{ request()->routeIs('teacher.staff-attendance.changes') ? 'active' : '' }}">Attendance Change Requests / Approval</a>@endif
                             @endif
                         </div>
                     </div>
@@ -88,13 +88,13 @@
                     <div id="hrLeaves" class="collapse {{ $hrLeaveOpen ? 'show' : '' }}">
                         <div class="sidebar-submenu">
                             @if(\Illuminate\Support\Facades\Route::has('teacher.staff-attendance.leaves'))
-                                <a href="{{ route('teacher.staff-attendance.leaves') }}">Leave Requests / Approve / Reject</a>
+                                @if(\App\Support\HrAccess::routeAllowed('teacher.staff-attendance.leaves'))<a href="{{ route('teacher.staff-attendance.leaves') }}">Leave Requests / Approve / Reject</a>@endif
                             @endif
                             @if(\Illuminate\Support\Facades\Route::has('teacher.payroll.balances'))
-                                <a href="{{ route('teacher.payroll.balances') }}">Leave Balances</a>
+                                @if(\App\Support\HrAccess::routeAllowed('teacher.payroll.balances'))<a href="{{ route('teacher.payroll.balances') }}">Leave Balances</a>@endif
                             @endif
                             @if(\Illuminate\Support\Facades\Route::has('teacher.payroll.resignations'))
-                                <a href="{{ route('teacher.payroll.resignations') }}">Resignation Requests</a>
+                                @if(\App\Support\HrAccess::routeAllowed('teacher.payroll.resignations'))<a href="{{ route('teacher.payroll.resignations') }}">Resignation Requests</a>@endif
                             @endif
                         </div>
                     </div>
@@ -109,29 +109,29 @@
                         <div class="sidebar-submenu">
                             @foreach(['profiles'=>'Employee Salary Structures','advances'=>'Salary Advances','adjustments'=>'Monthly Salary Adjustments','runs'=>'Salary Months / Payroll Runs','slips'=>'Payslips'] as $route=>$label)
                                 @if(\Illuminate\Support\Facades\Route::has('hr-payroll.processing.'.$route))
-                                    <a href="{{ route('hr-payroll.processing.'.$route) }}" class="{{ request()->routeIs('hr-payroll.processing.'.$route) ? 'active' : '' }}">{{ $label }}</a>
+                                    @if(\App\Support\HrAccess::routeAllowed('hr-payroll.processing.'.$route))<a href="{{ route('hr-payroll.processing.'.$route) }}" class="{{ request()->routeIs('hr-payroll.processing.'.$route) ? 'active' : '' }}">{{ $label }}</a>@endif
                                 @endif
                             @endforeach
                             @foreach(['summary'=>'Attendance Payroll Summary','investments'=>'Investment Declarations'] as $route=>$label)
                                 @if(\Illuminate\Support\Facades\Route::has('teacher.payroll.'.$route))
-                                    <a href="{{ route('teacher.payroll.'.$route) }}" class="{{ request()->routeIs('teacher.payroll.'.$route) ? 'active' : '' }}">{{ $label }}</a>
+                                    @if(\App\Support\HrAccess::routeAllowed('teacher.payroll.'.$route))<a href="{{ route('teacher.payroll.'.$route) }}" class="{{ request()->routeIs('teacher.payroll.'.$route) ? 'active' : '' }}">{{ $label }}</a>@endif
                                 @endif
                             @endforeach
                         </div>
                     </div>
 
                     @if(\Illuminate\Support\Facades\Route::has('teacher.performance.team'))
-                        <a href="{{ route('teacher.performance.team') }}" class="{{ request()->routeIs('teacher.performance.team') ? 'active' : '' }}">
+                        @if(\App\Support\HrAccess::routeAllowed('teacher.performance.team'))<a href="{{ route('teacher.performance.team') }}" class="{{ request()->routeIs('teacher.performance.team') ? 'active' : '' }}">
                             <i class="bi bi-mortarboard me-2"></i> Performance & Appraisal
-                        </a>
+                        </a>@endif
                     @endif
-                @if(\Illuminate\Support\Facades\Route::has('hr-payroll.processing.advances'))<a href="{{ route('hr-payroll.processing.advances') }}">Loans & Advances</a>@endif
-                    @if(\Illuminate\Support\Facades\Route::has('teacher.payroll.resignations'))<a href="{{ route('teacher.payroll.resignations') }}">Resignation & Exit</a>@endif
+                @if(\Illuminate\Support\Facades\Route::has('hr-payroll.processing.advances'))@if(\App\Support\HrAccess::routeAllowed('hr-payroll.processing.advances'))<a href="{{ route('hr-payroll.processing.advances') }}">Loans & Advances</a>@endif@endif
+                    @if(\Illuminate\Support\Facades\Route::has('teacher.payroll.resignations'))@if(\App\Support\HrAccess::routeAllowed('teacher.payroll.resignations'))<a href="{{ route('teacher.payroll.resignations') }}">Resignation & Exit</a>@endif@endif
                     @foreach(['Increments & Benefits','Training & Development','Policy & Compliance'] as $label)<span class="d-block px-3 py-2 text-white-50 small">{{ $label }} — Pending</span>@endforeach
-                    @if(\Illuminate\Support\Facades\Route::has('employee-info.reports'))<a href="{{ route('employee-info.reports') }}">HR Reports & Analytics (Employee Reports)</a>@endif
+                    @if(\Illuminate\Support\Facades\Route::has('employee-info.reports'))@if(\App\Support\HrAccess::routeAllowed('employee-info.reports'))<a href="{{ route('employee-info.reports') }}">HR Reports & Analytics (Employee Reports)</a>@endif@endif
                 </div>
             </div>
-        @endhasanyrole
+        @endif
 
 
         

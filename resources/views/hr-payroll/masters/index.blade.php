@@ -4,7 +4,7 @@
 <div class="container-fluid">
 <div class="d-flex justify-content-between align-items-center mb-3">
 <div><h4 class="mb-1">{{ $title }}</h4><small class="text-muted">HR Payroll / Attendance</small></div>
-<a href="{{ route('hr-payroll.masters.create',$category) }}" class="btn btn-danger"><i class="bi bi-plus-lg"></i> Add {{ $category==='statuses'?'Status':'Record' }}</a>
+@if(\App\Support\HrAccess::routeAllowed('hr-payroll.masters.create'))<a href="{{ route('hr-payroll.masters.create',$category) }}" class="btn btn-danger"><i class="bi bi-plus-lg"></i> Add {{ $category==='statuses'?'Status':'Record' }}</a>@endif
 </div>
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 <div class="card shadow-sm"><div class="card-body">
@@ -36,10 +36,10 @@
 @endif
 <td>{{ $item->is_active?'YES':'NO' }}</td>
 <td><div class="d-flex gap-1">
-<a class="btn btn-sm btn-outline-primary" href="{{ route('hr-payroll.masters.edit',[$category,$item->id]) }}">Edit</a>
+@if(\App\Support\HrAccess::routeAllowed('hr-payroll.masters.edit'))<a class="btn btn-sm btn-outline-primary" href="{{ route('hr-payroll.masters.edit',[$category,$item->id]) }}">Edit</a>@endif
 @if($item->is_active)
-<form method="POST" action="{{ route('hr-payroll.masters.destroy',[$category,$item->id]) }}" onsubmit="return confirm('Deactivate this record?')">@csrf @method('DELETE')
-<button class="btn btn-sm btn-outline-danger">Deactivate</button></form>
+@if(\App\Support\HrAccess::routeAllowed('hr-payroll.masters.destroy'))<form method="POST" action="{{ route('hr-payroll.masters.destroy',[$category,$item->id]) }}" onsubmit="return confirm('Deactivate this record?')">@csrf @method('DELETE')
+<button class="btn btn-sm btn-outline-danger">Deactivate</button></form>@endif
 @endif
 </div></td></tr>
 @empty

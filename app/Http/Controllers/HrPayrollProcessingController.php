@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 class HrPayrollProcessingController extends Controller {
  private const MONEY=['basic','hra','allowance','other_earning','pf','professional_tax','tds','other_deduction'];
  private function school(Request $r):int {abort_unless($r->user()?->school_id,403,'School assignment required');return (int)$r->user()->school_id;}
- private function admin(Request $r):void {abort_unless($r->user()->hasAnyRole(['Admin','Super Admin']),403);}
+ private function admin(Request $r):void {\App\Support\HrAccess::enforce($r);}
  private function staff(int $school){return User::where('school_id',$school)->orderBy('name')->get(['id','name','email']);}
  private function validUser(int $school,int $id):void {abort_unless(User::where('school_id',$school)->whereKey($id)->exists(),422,'Invalid employee for school');}
  private function month(Request $r):string {$m=(string)$r->input('pay_month',date('Y-m'));abort_unless(preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$m),422,'Invalid pay month');return $m;}
@@ -139,7 +139,7 @@ class HrPayrollProcessingController extends Controller {
    $q->update(['status'=>'finalized','finalized_by'=>$r->user()->id,'finalized_at'=>now(),'updated_at'=>now()]);
   });return back()->with('success','Payroll finalized. Payslips are now locked.');
  }
- public function slips(Request $r){$school=$this->school($r);$isAdmin=$r->user()->hasAnyRole(['Admin','Super Admin']);
+ public function slips(Request $r){$school=$this->school($r);abort_unless($r->user()->status,403);$isAdmin=\App\Support\HrAccess::allows('payslips.view',$r->user());
   $q=DB::table('hr_payslips as p')->join('users as u','u.id','=','p.user_id')->join('hr_payroll_runs as r','r.id','=','p.payroll_run_id')
    ->where('p.school_id',$school)->select('p.*','u.name','r.status as run_status');
   if(!$isAdmin)$q->where('p.user_id',$r->user()->id)->where('r.status','finalized');
@@ -147,7 +147,7 @@ class HrPayrollProcessingController extends Controller {
   $slips=$q->orderByDesc('p.pay_month')->orderBy('u.name')->paginate(30)->withQueryString();
   return view('hr-payroll.processing.slips',compact('slips','isAdmin'));
  }
- public function showSlip(Request $r,int $id){$school=$this->school($r);$isAdmin=$r->user()->hasAnyRole(['Admin','Super Admin']);
+ public function showSlip(Request $r,int $id){$school=$this->school($r);abort_unless($r->user()->status,403);$isAdmin=\App\Support\HrAccess::allows('payslips.view',$r->user());
   $q=DB::table('hr_payslips as p')->join('users as u','u.id','=','p.user_id')->join('hr_payroll_runs as r','r.id','=','p.payroll_run_id')
    ->where('p.school_id',$school)->where('p.id',$id)->select('p.*','u.name','u.email','r.status as run_status');
   if(!$isAdmin)$q->where('p.user_id',$r->user()->id)->where('r.status','finalized');

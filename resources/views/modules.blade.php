@@ -111,9 +111,9 @@
             </div>
 
         @endif
-        @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('hr-payroll.dashboard'))
+        @if(\App\Support\HrAccess::landing() && \Illuminate\Support\Facades\Route::has(\App\Support\HrAccess::landing()))
             <div class="erp-module-tile">
-                <a href="{{ route('hr-payroll.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
+                <a href="{{ route(\App\Support\HrAccess::landing()) }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
                     <i class="bi bi-wallet2 erp-module-icon"></i>
                     <span>HR &amp; Payroll Management</span>
                 </a>

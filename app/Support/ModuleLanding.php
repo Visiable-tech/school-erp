@@ -38,6 +38,7 @@ class ModuleLanding
             [TransportAccess::allows('transport-dashboard.view',$user), 'transport.dashboard', 'transport'],
             [EmployeeAccess::landing($user) !== null, EmployeeAccess::landing($user), 'employee'],
             [HrAccess::landing($user) !== null, HrAccess::landing($user), 'hr'],
+            [InventoryAccess::allows('inventory-dashboard.view',$user), 'inventory-store.dashboard', 'inventory-store'],
             [$user->can('academic-year.view'), 'academic-years.index', 'academic'],
         ];
         foreach ($options as [$allowed, $route, $module]) {

@@ -127,7 +127,7 @@
                 </a>
             </div>
         @endif
-        @if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
+        @if(\App\Support\InventoryAccess::page('dashboard') && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
             <div class="erp-module-tile">
                 <a href="{{ route('inventory-store.dashboard') }}" class="erp-module-card text-decoration-none d-flex flex-column align-items-center justify-content-center h-100">
                     <i class="bi bi-box-seam erp-module-icon"></i>

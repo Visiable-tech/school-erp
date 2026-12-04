@@ -67,7 +67,7 @@
 @if((auth()->user()?->hasAnyRole(['Teacher','Super Admin'])) && \App\Support\TeacherAccess::allows('teacher-dashboard.view') && \Illuminate\Support\Facades\Route::has('teacher.dashboard'))
 <a class="dropdown-item" href="{{ route('teacher.dashboard') }}"><i class="bi bi-person-workspace me-2"></i>Teacher Portal</a>
 @endif
-@if((auth()->user()?->hasAnyRole(['Admin','Super Admin'])) && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
+@if(\App\Support\InventoryAccess::page('dashboard') && \Illuminate\Support\Facades\Route::has('inventory-store.dashboard'))
 <a class="dropdown-item" href="{{ route('inventory-store.dashboard') }}"><i class="bi bi-box-seam me-2"></i>Inventory &amp; Store Management</a>
 @endif
 @if((auth()->user()?->hasAnyRole(['Admin','Super Admin']) ?? false) && \Illuminate\Support\Facades\Route::has('library-centre.dashboard'))

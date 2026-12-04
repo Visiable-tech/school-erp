@@ -42,6 +42,7 @@ class UserActivityLogController extends Controller
     public function index(Request $request)
     {
         $this->authorizeViewer($request);
+        abort_unless(\App\Support\SystemAccess::allows('audit.view'),403);
         $query = $this->filtered($request);
         $summary = (clone $query)->selectRaw('COUNT(*) as total, COUNT(DISTINCT user_id) as active_users, SUM(CASE WHEN event = ? THEN 1 ELSE 0 END) as logins', ['login'])->first();
         $logs = $query->latest('created_at')->latest('id')->paginate(30)->withQueryString();
@@ -53,6 +54,7 @@ class UserActivityLogController extends Controller
     public function export(Request $request)
     {
         $this->authorizeViewer($request);
+        abort_unless(\App\Support\SystemAccess::allows('audit.export'),403);
         $query = $this->filtered($request)->orderBy('id');
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');

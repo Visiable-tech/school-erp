@@ -4,7 +4,7 @@
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3 class="mb-0">Daily User Activity Tracking</h3>
-        <a class="btn btn-outline-success" href="{{ route('user-activity-logs.export', request()->query()) }}">Export CSV</a>
+        @if(\App\Support\SystemAccess::allows('audit.export'))<a class="btn btn-outline-success" href="{{ route('user-activity-logs.export', request()->query()) }}">Export CSV</a>@endif
     </div>
     <div class="row g-3 mb-3">
         <div class="col-md-4"><div class="card"><div class="card-body">Activities <h3>{{ number_format($summary->total ?? 0) }}</h3></div></div></div>

@@ -11,7 +11,7 @@ class RoleManagementController extends Controller
 {
     private function superAdmin(): bool { return auth()->user()->hasRole('Super Admin'); }
     private function allowedRole(Role $role): void {
-        abort_if($role->name === 'Super Admin', 403);
+        abort_if($role->guard_name !== 'web' || $role->name === 'Super Admin', 403);
     }
     private function permissions() {
         return Permission::where('guard_name', 'web')->orderBy('name')->get()->groupBy(function ($p) {
@@ -50,6 +50,7 @@ class RoleManagementController extends Controller
             'permissions'=>['array'], 'permissions.*'=>['string',Rule::exists('permissions','name')->where('guard_name','web')],
         ]);
         abort_if($data['name']==='Super Admin',403);
+        abort_if(in_array($role->name,['Admin','Teacher','Principal','Accounts','Receptionist'],true) && $data['name']!==$role->name,422,'Built-in roles cannot be renamed.');
         $role->update(['name'=>$data['name']]);
         $role->syncPermissions($data['permissions']??[]);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -57,6 +58,7 @@ class RoleManagementController extends Controller
     }
     public function destroy(Role $role) {
         $this->allowedRole($role);
+        abort_if(in_array($role->name,['Admin','Teacher','Principal','Accounts','Receptionist'],true),422,'Built-in roles cannot be deleted.');
         abort_if($role->users()->exists(),422,'Remove users from this role before deleting it.');
         $role->delete();
         app(PermissionRegistrar::class)->forgetCachedPermissions();

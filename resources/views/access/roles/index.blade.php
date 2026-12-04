@@ -5,7 +5,7 @@
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 <div class="card shadow-sm border-0"><div class="card-body table-responsive"><table class="table table-bordered table-striped align-middle"><thead><tr><th>Role</th><th>Permissions</th><th>Users</th><th>Action</th></tr></thead><tbody>
 @foreach($roles as $role)<tr><td>{{ $role->name }}</td><td>{{ $role->permissions_count }}</td><td>{{ $role->users_count }}</td><td>
-@if($role->name !== 'Super Admin' || auth()->user()->hasRole('Super Admin'))
+@if($role->name !== 'Super Admin' && $role->guard_name === 'web')
 <a class="btn btn-sm btn-outline-primary" href="{{ route('access.roles.edit',$role) }}">Permissions</a>
 @endif
 @if($role->name !== 'Super Admin' && !$role->users_count)

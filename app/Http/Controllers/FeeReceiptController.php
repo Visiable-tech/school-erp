@@ -148,7 +148,7 @@ class FeeReceiptController extends Controller
                 'academicYears',
                 'paymentModes',
                 'schoolAccounts'
-            )
+            ) + ['onDemandHeads' => \App\Models\FeeHead::where('school_id',$schoolId)->where('status',1)->where('collection_type','on_demand')->orderBy('name')->get()]
         );
     }
 

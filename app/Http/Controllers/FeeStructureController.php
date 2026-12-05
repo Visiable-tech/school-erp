@@ -246,6 +246,7 @@ class FeeStructureController extends Controller
                 'feeCycle',
             ])
             ->where('school_id', $schoolId)
+            ->where('collection_type', 'scheduled')
             ->where(function ($query) use ($usedIds) {
                 $query->where('status', 1)
                     ->orWhereIn('id', $usedIds);
@@ -554,6 +555,7 @@ class FeeStructureController extends Controller
                 $schoolId
             )
             ->whereIn('id', $ids)
+            ->where('collection_type', 'scheduled')
             ->count();
 
         abort_if(
@@ -576,6 +578,7 @@ class FeeStructureController extends Controller
                 $schoolId
             )
             ->where('status', 1)
+            ->where('collection_type', 'scheduled')
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();

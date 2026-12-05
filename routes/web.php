@@ -3826,6 +3826,8 @@ require __DIR__.'/principal.php';
 
 require __DIR__.'/academic_analytics.php';
 
+require __DIR__.'/on_demand_fees.php';
+
 
 
 

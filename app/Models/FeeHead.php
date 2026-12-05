@@ -19,6 +19,7 @@ class FeeHead extends Model
 
         // Legacy field - retained during migration
         'frequency',
+        'collection_type',
 
         'is_optional',
         'is_refundable',

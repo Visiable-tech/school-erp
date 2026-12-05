@@ -100,6 +100,7 @@ class OptionalFeeAssignmentController extends Controller
             'school_id',
             $schoolId
         )
+        ->where('collection_type', 'scheduled')
         ->where('is_optional', 1)
         ->where('status', 1)
         ->orderBy('sort_order')
@@ -314,6 +315,7 @@ class OptionalFeeAssignmentController extends Controller
             'school_id',
             $schoolId
         )
+        ->where('collection_type', 'scheduled')
         ->where('is_optional', 1)
         ->where('status', 1)
         ->findOrFail(

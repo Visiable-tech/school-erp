@@ -1,4 +1,12 @@
 <div class="row g-3">
+    <div class="col-md-4">
+        <label class="form-label">Collection Type</label>
+        <select name="collection_type" class="form-select" required>
+            <option value="scheduled" @selected(old('collection_type', $feeHead->collection_type ?? 'scheduled') === 'scheduled')>Scheduled Fee</option>
+            <option value="on_demand" @selected(old('collection_type', $feeHead->collection_type ?? 'scheduled') === 'on_demand')>On-Demand (variable amount, repeatable)</option>
+        </select>
+        <small class="text-muted">For on-demand fees choose a one-time cycle; each demand is created separately.</small>
+    </div>
 
     {{-- Component Group --}}
     <div class="col-md-4">

@@ -174,6 +174,7 @@ class FeeHeadController extends Controller
             'fee_cycle_id' =>
                 $cycle->id,
 
+            'collection_type' => $validated['collection_type'],
             'name' =>
                 trim($validated['name']),
 
@@ -331,6 +332,9 @@ class FeeHeadController extends Controller
             )
             ->firstOrFail();
 
+        if ($validated['collection_type'] === 'on_demand' && $feeHead->structureItems()->exists()) {
+            return back()->withInput()->with('error', 'This head is used in a fee template. Create a separate on-demand head to preserve existing fees.');
+        }
         $feeHead->update([
             'fee_component_group_id' =>
                 $validated['fee_component_group_id'],
@@ -338,6 +342,7 @@ class FeeHeadController extends Controller
             'fee_cycle_id' =>
                 $cycle->id,
 
+            'collection_type' => $validated['collection_type'],
             'name' =>
                 trim($validated['name']),
 
@@ -409,6 +414,9 @@ class FeeHeadController extends Controller
             );
         }
 
+        if (\App\Models\StudentFeeDue::where('fee_head_id', $feeHead->id)->exists()) {
+            return back()->with('error', 'Fee head has existing demands. Deactivate it instead.');
+        }
         $feeHead->delete();
 
         return redirect()
@@ -427,6 +435,7 @@ class FeeHeadController extends Controller
     ): array {
 
         return $request->validate([
+            'collection_type' => 'required|in:scheduled,on_demand',
 
             'fee_component_group_id' => [
                 'required',

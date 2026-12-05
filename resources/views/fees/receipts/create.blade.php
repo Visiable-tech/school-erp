@@ -137,6 +137,15 @@
         </div>
 
 
+        @if($onDemandHeads->isNotEmpty())
+        <div class="card shadow-sm mb-4"><div class="card-header"><strong>Add On-Demand Fee</strong></div>
+        <div class="card-body"><div class="row g-2 align-items-end">
+        <div class="col-md-3"><label for="odHead">Fee Head</label><select id="odHead" class="form-select"><option value="">Select</option>@foreach($onDemandHeads as $head)<option value="{{ $head->id }}">{{ $head->name }}</option>@endforeach</select></div>
+        <div class="col-md-2"><label for="odAmount">Amount</label><input id="odAmount" type="number" min="0.01" step="0.01" class="form-control"></div>
+        <div class="col-md-5"><label for="odDescription">Description</label><input id="odDescription" maxlength="100" class="form-control" placeholder="e.g. Winter uniform"></div>
+        <div class="col-md-2"><button type="button" id="odAdd" class="btn btn-primary">Add Fee</button></div>
+        </div><div id="odMessage" role="status" class="mt-2"></div></div></div>
+        @endif
         {{-- OUTSTANDING DUES --}}
         <div class="card shadow-sm mb-4">
 
@@ -459,6 +468,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const paymentMode = document.getElementById('payment_mode_id');
 
 
+    const odAdd = document.getElementById('odAdd');
+    let odPending = null;
+    if (odAdd) odAdd.addEventListener('click', async () => {
+        const msg = document.getElementById('odMessage');
+        const payload = {academic_year_id:year.value, student_id:studentId.value, student_enrollment_id:enrollmentId.value,
+            fee_head_id:document.getElementById('odHead').value, amount:document.getElementById('odAmount').value,
+            description:document.getElementById('odDescription').value.trim()};
+        if (Object.values(payload).some(v=>!v) || Number(payload.amount)<=0) {msg.textContent='Select a student, fee head, positive amount and description.'; return;}
+        if (!confirm('Create a separate payable fee demand? Existing payment selections will be reset.')) return;
+        const signature = JSON.stringify(payload);
+        if (!odPending || odPending.signature !== signature) odPending = {signature,key:crypto.randomUUID()};
+        payload.key=odPending.key;
+        odAdd.disabled=true;
+        try {
+            const response=await fetch(@json(route('fee-receipts.on-demand')), {method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':document.querySelector('#receiptForm input[name="_token"]').value},body:JSON.stringify(payload)});
+            const result=await response.json();
+            if (!response.ok) throw new Error(result.message || 'Unable to add fee');
+            odPending=null;
+            document.getElementById('odAmount').value=''; document.getElementById('odDescription').value='';
+            msg.textContent=result.message; await loadDues();
+        } catch(error) {msg.textContent=error.message+' — retry unchanged details if the result is uncertain.';}
+        finally {odAdd.disabled=false;}
+    });
     function money(value) {
         return '₹' + Number(value || 0).toLocaleString(
             'en-IN',

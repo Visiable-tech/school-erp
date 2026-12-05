@@ -179,7 +179,7 @@
                     </td>
 
                     <td>
-                        <strong>{{ $feeHead->name }}</strong>
+                        <strong>{{ $feeHead->name }}</strong> <small class="text-muted">{{ $feeHead->collection_type === 'on_demand' ? 'On-Demand' : 'Scheduled' }}</small>
                     </td>
 
                     <td>

@@ -57,8 +57,8 @@ class FeeCompileController extends Controller
             ->withCount('dues')->withSum('dues', 'base_amount');
         $enrollmentScope = StudentEnrollment::where('student_enrollments.school_id', $schoolId)->where('student_enrollments.status', 1);
         if ($historyYear) {
-            $history->where('academic_year_id', $historyYear);
-            $enrollmentScope->where('academic_year_id', $historyYear);
+            $history->where('student_fee_assignments.academic_year_id', $historyYear);
+            $enrollmentScope->where('student_enrollments.academic_year_id', $historyYear);
         }
         if ($historyClass || $historySection) {
             $history->whereHas('enrollment', function ($q) use ($schoolId, $historyClass, $historySection) {
@@ -66,8 +66,14 @@ class FeeCompileController extends Controller
                 if ($historyClass) $q->where('school_class_id', $historyClass);
                 if ($historySection) $q->where('section_id', $historySection);
             });
-            if ($historyClass) $enrollmentScope->where('school_class_id', $historyClass);
-            if ($historySection) $enrollmentScope->where('section_id', $historySection);
+            
+            if ($historyClass) {
+                $enrollmentScope->where('student_enrollments.school_class_id', $historyClass);
+            }
+
+            if ($historySection) {
+                $enrollmentScope->where('student_enrollments.section_id', $historySection);
+            }
         }
         $summaryRows = (clone $enrollmentScope)->leftJoin('academic_years as ay', 'ay.id', '=', 'student_enrollments.academic_year_id')
             ->leftJoin('school_classes as sc', 'sc.id', '=', 'student_enrollments.school_class_id')

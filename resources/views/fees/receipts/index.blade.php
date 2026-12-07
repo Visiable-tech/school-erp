@@ -34,10 +34,10 @@
 
         <div class="card-body">
 
-            <form method="GET">
+            <form method="GET" id="receiptFilterForm">
 
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="form-label">Academic Year</label>
                         <select name="academic_year_id" id="receipt_year" class="form-select">
                             <option value="">All Academic Years</option>
@@ -46,29 +46,36 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    
+                    <div class="col-md-9">
+                        <label class="form-label">Student / Admission No.</label>
+                        <div class="position-relative">
+                            <input type="text" name="student" id="receiptStudentSearch" class="form-control"
+                                   autocomplete="off" placeholder="Name / Admission No." value="{{ request('student') }}"
+                                   aria-label="Student name or admission number" aria-controls="receiptStudentResults">
+                            <input type="hidden" name="student_id" id="receiptStudentId" value="{{ request('student_id') }}">
+                            <div id="receiptStudentResults" class="list-group position-absolute shadow bg-white d-none"
+                                 style="z-index:1050; min-width:260px; width:100%; max-height:280px; overflow:auto" aria-live="polite"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
                         <label class="form-label">Class</label>
                         <select name="school_class_id" id="receipt_class" class="form-select">
                             <option value="">All Classes</option>
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="form-label">Section</label>
                         <select name="section_id" id="receipt_section" class="form-select">
                             <option value="">All Sections</option>
                         </select>
                     </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Student / Admission No.</label>
-                        <input type="text" name="student" class="form-control"
-                               placeholder="Student / Admission No." value="{{ request('student') }}">
-                    </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="form-label">Receipt No.</label>
                         <input type="text" name="receipt_no" class="form-control"
                                placeholder="Receipt No." value="{{ request('receipt_no') }}">
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="form-label">Status</label>
                         <select name="status" class="form-select">
                             <option value="">All Status</option>
@@ -293,6 +300,75 @@ document.addEventListener('DOMContentLoaded', function () {
     year.addEventListener('change', () => updateClasses());
     classEl.addEventListener('change', () => updateSections());
     updateClasses(initialClass, initialSection);
+
+    const form = document.getElementById('receiptFilterForm');
+    const search = document.getElementById('receiptStudentSearch');
+    const studentId = document.getElementById('receiptStudentId');
+    const results = document.getElementById('receiptStudentResults');
+    let timer, pending, generation = 0;
+    function closeResults() {
+        generation++;
+        clearTimeout(timer);
+        if (pending) pending.abort();
+        results.replaceChildren();
+        results.classList.add('d-none');
+    }
+    function message(text) {
+        const item = document.createElement('div');
+        item.className = 'list-group-item text-muted small';
+        item.textContent = text;
+        results.replaceChildren(item);
+        results.classList.remove('d-none');
+    }
+    function schedule() {
+        closeResults();
+        if (search.value.trim().length < 2) return;
+        const token = generation;
+        timer = setTimeout(async () => {
+            pending = new AbortController();
+            const params = new URLSearchParams(new FormData(form));
+            params.delete('student_id');
+            params.set('suggest', '1');
+            params.set('student', search.value.trim());
+            message('Searching...');
+            try {
+                const response = await fetch(@json(route('fee-receipts.index')) + '?' + params,
+                    {signal: pending.signal, headers: {'Accept':'application/json'}});
+                if (!response.ok) throw new Error('Search failed');
+                const students = await response.json();
+                if (token !== generation) return;
+                if (!students.length) { message('No matching students with receipts'); return; }
+                results.replaceChildren();
+                students.forEach(student => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'list-group-item list-group-item-action text-start';
+                    const name = document.createElement('strong');
+                    name.textContent = student.student_name;
+                    const admission = document.createElement('small');
+                    admission.className = 'd-block text-muted';
+                    admission.textContent = student.admission_no || '';
+                    button.append(name, admission);
+                    button.addEventListener('click', () => {
+                        search.value = student.admission_no || student.student_name;
+                        studentId.value = student.id;
+                        closeResults();
+                        form.requestSubmit();
+                    });
+                    results.append(button);
+                });
+                results.classList.remove('d-none');
+            } catch (error) {
+                if (token === generation && error.name !== 'AbortError') message('Unable to search. Use Filter to search manually.');
+            }
+        }, 250);
+    }
+    search.addEventListener('input', () => { studentId.value = ''; schedule(); });
+    search.addEventListener('focus', () => { if (!studentId.value) schedule(); });
+    search.addEventListener('keydown', event => { if (event.key === 'Escape') closeResults(); });
+    document.addEventListener('click', event => { if (event.target !== search && !results.contains(event.target)) closeResults(); });
+    [year, classEl, section, form.elements.status, form.elements.receipt_no].forEach(el => el.addEventListener('change', () => { studentId.value = ''; closeResults(); }));
+
 });
 </script>
 

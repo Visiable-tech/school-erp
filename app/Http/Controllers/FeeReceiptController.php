@@ -48,6 +48,8 @@ class FeeReceiptController extends Controller
             'school_class_id' => 'nullable|integer',
             'section_id' => 'nullable|integer',
             'student' => 'nullable|string|max:255',
+            'student_id' => 'nullable|integer',
+            'suggest' => 'nullable|in:1',
             'receipt_no' => 'nullable|string|max:100',
             'status' => 'nullable|in:posted,cancelled',
         ]);
@@ -68,7 +70,7 @@ class FeeReceiptController extends Controller
                 'section_name' => $e->section?->name ?? ('Section #' . $e->section_id),
             ])->unique(fn ($e) => $e['year_id'].'-'.$e['class_id'].'-'.$e['section_id'])->values();
 
-        $receipts = FeeCollection::with([
+        $receiptQuery = FeeCollection::with([
                 'student', 'academicYear', 'paymentMode', 'collector',
                 'enrollment.schoolClass', 'enrollment.section',
             ])
@@ -89,12 +91,26 @@ class FeeReceiptController extends Controller
                 fn ($q, $v) => $q->where('status', $v))
             ->when($validated['receipt_no'] ?? null,
                 fn ($q, $v) => $q->where('receipt_no', 'like', '%' . $v . '%'))
-            ->when($validated['student'] ?? null, function ($q, $v) {
-                $q->whereHas('student', fn ($sq) => $sq
-                    ->where('student_name', 'like', '%' . $v . '%')
-                    ->orWhere('admission_no', 'like', '%' . $v . '%'));
-            })
-            ->orderByDesc('payment_date')->orderByDesc('id')
+            ->when($validated['student_id'] ?? null,
+                fn ($q, $v) => $q->where('student_id', $v))
+            ->when($validated['student'] ?? null, function ($q, $v) use ($schoolId) {
+                $q->whereHas('student', fn ($sq) => $sq->where('school_id', $schoolId)
+                    ->where(fn ($match) => $match->where('student_name', 'like', '%' . $v . '%')
+                        ->orWhere('admission_no', 'like', '%' . $v . '%')));
+            });
+
+        if ($request->boolean('suggest')) {
+            if (mb_strlen(trim($validated['student'] ?? '')) < 2) {
+                return response()->json([])->header('Cache-Control', 'private, no-store');
+            }
+            $students = \App\Models\Student::query()->where('school_id', $schoolId)
+                ->whereIn('id', (clone $receiptQuery)->select('student_id')->distinct())
+                ->orderBy('student_name')->orderBy('id')->limit(20)
+                ->get(['id', 'student_name', 'admission_no']);
+            return response()->json($students)->header('Cache-Control', 'private, no-store');
+        }
+
+        $receipts = $receiptQuery->orderByDesc('payment_date')->orderByDesc('id')
             ->paginate(20)->withQueryString();
 
         return view('fees.receipts.index', compact(

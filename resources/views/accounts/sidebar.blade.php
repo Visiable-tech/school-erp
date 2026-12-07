@@ -19,6 +19,7 @@
         ['ledger','Bank, Cash & Ledger','bi-bank',[
             ['Chart of Accounts & Journal Entries','accounts.ledger.index',[],'accounts.ledger.view'],
             ['Cash Book',$reportRoute,['report'=>'cash'],'accounts.reports.view'],
+            ['Fund Transfer / Contra Entry', 'accounts.transfers.index', [], 'accounts.ledger.view'],
             ['Bank Book',$reportRoute,['report'=>'bank'],'accounts.reports.view'],
             ['General Ledger',$reportRoute,['report'=>'ledger'],'accounts.reports.view'],
             ['Trial Balance',$reportRoute,['report'=>'trial'],'accounts.reports.view'],

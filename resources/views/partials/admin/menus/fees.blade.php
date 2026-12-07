@@ -689,7 +689,7 @@
                             @can('fee-collection.view')
 
                                 <a
-                                    href="{{ route('fee-receipts.index') }}"
+                                    href="{{ route('fee-receipts.create') }}"
                                     class="{{
                                         request()->routeIs(
                                             'fee-receipts.*',

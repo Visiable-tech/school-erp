@@ -74,6 +74,15 @@
                     </div>
 
 
+                    <div class="col-9">
+                        <label for="student_live_search" class="form-label">Search Student by Name / Admission No.</label>
+                        <div class="position-relative">
+                            <input id="student_live_search" type="search" class="form-control" autocomplete="off" placeholder="Select academic year first" disabled aria-controls="student_search_results" aria-describedby="student_search_status">
+                            <div id="student_search_results" class="list-group position-absolute w-100 shadow bg-white" style="display:none;z-index:1050;max-height:280px;overflow-y:auto" hidden></div>
+                        </div>
+                        <small id="student_search_status" class="text-muted" aria-live="polite"></small>
+                    </div>
+
                     <div class="col-md-3">
                         <label class="form-label">Class <span class="text-danger">*</span></label>
                         <select id="class_selector" class="form-select" required disabled>
@@ -458,6 +467,45 @@ document.addEventListener('DOMContentLoaded', function () {
     const sectionSelector = document.getElementById('section_selector');
     let enrolledStudents = [];
     let studentRequestId = 0;
+    let duesRequestId = 0;
+    const search = document.getElementById('student_live_search');
+    const results = document.getElementById('student_search_results');
+    const searchStatus = document.getElementById('student_search_status');
+    function closeSearch() { results.hidden = true; results.style.display = "none"; results.replaceChildren(); }
+    function renderSearch() {
+        closeSearch();
+        const term = search.value.trim().toLowerCase();
+        if (term.length < 2) { searchStatus.textContent = 'Type at least two characters.'; return; }
+        const matches = enrolledStudents.filter(row => row.class_id != null && row.section_id != null &&
+            [row.student_name, row.admission_no].some(v => String(v || '').toLowerCase().includes(term)));
+        searchStatus.textContent = matches.length ? `${Math.min(matches.length, 20)} of ${matches.length} matching students` : 'No matching students.';
+        matches.slice(0,20).forEach(row => {
+            const button = document.createElement('button');
+            button.type = 'button'; button.className = 'list-group-item list-group-item-action';
+            const name = document.createElement('strong'); name.textContent = `${row.student_name} — ${row.admission_no || ''}`;
+            const detail = document.createElement('small'); detail.className = 'd-block text-muted'; detail.textContent = `Class ${row.class_name} / Section ${row.section_name}`;
+            button.append(name,detail);
+            button.addEventListener('click', () => {
+                classSelector.value = String(row.class_id);
+                classSelector.dispatchEvent(new Event('change'));
+                sectionSelector.value = String(row.section_id);
+                sectionSelector.dispatchEvent(new Event('change'));
+                student.value = String(row.enrollment_id);
+                student.dispatchEvent(new Event('change'));
+                closeSearch(); searchStatus.textContent = 'Student selected.';
+            });
+            results.append(button);
+        });
+        results.hidden = !matches.length; results.style.display = matches.length ? "flex" : "none";
+    }
+    search.addEventListener('input', renderSearch);
+    search.addEventListener('focus', renderSearch);
+    search.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeSearch();
+        if (e.key === 'ArrowDown' && !results.hidden) { e.preventDefault(); results.querySelector('button')?.focus(); }
+        if (e.key === 'Enter') e.preventDefault();
+    });
+    document.addEventListener('click', e => { if (e.target !== search && !results.contains(e.target)) closeSearch(); });
 
     const studentId = document.getElementById('student_id');
     const enrollmentId = document.getElementById('student_enrollment_id');
@@ -525,6 +573,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function clearStudentSelection() {
         studentId.value = '';
         enrollmentId.value = '';
+        search.value = ''; closeSearch(); searchStatus.textContent = '';
         setOptions(student, 'Select Student', []);
         resetDues();
     }
@@ -545,6 +594,8 @@ document.addEventListener('DOMContentLoaded', function () {
     async function loadStudents() {
         const requestId = ++studentRequestId;
         enrolledStudents = [];
+        search.disabled = true;
+        search.placeholder = year.value ? 'Loading students...' : 'Select academic year first';
         clearStudentSelection();
         setOptions(classSelector, year.value ? 'Loading Classes...' : 'Select Academic Year First', []);
         setOptions(sectionSelector, 'Select Class First', []);
@@ -561,10 +612,13 @@ document.addEventListener('DOMContentLoaded', function () {
             const rows = await response.json();
             if (requestId !== studentRequestId) return;
             enrolledStudents = rows;
+            search.disabled = false;
+            search.placeholder = 'Type student name or admission number';
             setOptions(classSelector, 'Select Class', uniqueOptions(rows, 'class_id', 'class_name'));
         } catch (error) {
             if (requestId !== studentRequestId) return;
             setOptions(classSelector, 'Unable to load classes', []);
+            search.placeholder = 'Unable to load students';
             console.error(error);
         }
     }
@@ -594,6 +648,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const row = enrolledStudents.find(item => String(item.enrollment_id) === student.value);
         studentId.value = row ? row.student_id : '';
         enrollmentId.value = row ? row.enrollment_id : '';
+        search.value = row ? `${row.student_name} — ${row.admission_no || ''}` : '';
+        closeSearch(); searchStatus.textContent = row ? 'Student selected.' : '';
         loadDues();
     });
 
@@ -608,6 +664,7 @@ document.addEventListener('DOMContentLoaded', function () {
     async function loadDues() {
 
         resetDues();
+        const requestId = duesRequestId;
 
 
         if (
@@ -665,7 +722,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
             const rows = await response.json();
-
+            if (requestId !== duesRequestId) return;
 
             if (!rows.length) {
 
@@ -775,6 +832,7 @@ document.addEventListener('DOMContentLoaded', function () {
             payFullButton.disabled = false;
 
         } catch (error) {
+            if (requestId !== duesRequestId) return;
 
             duesBody.innerHTML = `
                 <tr>
@@ -830,6 +888,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function resetDues() {
+        ++duesRequestId;
         document.getElementById("selectAllDues").checked = false;
         document.getElementById("selectAllDues").indeterminate = false;
         document.getElementById("concessionTotal").textContent = money(0);

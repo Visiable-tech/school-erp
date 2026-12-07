@@ -14,6 +14,15 @@ class StudentEnrollment extends Model
         static::creating(function (self $enrollment) {
             $enrollment->admission_category = \App\Services\EnrollmentAdmissionCategory::resolve($enrollment);
         });
+        static::saved(function (self $enrollment) {
+            if (!$enrollment->wasRecentlyCreated && !$enrollment->wasChanged(['admission_category','section_id','school_class_id','status','enrollment_status'])) return;
+            $id = (int) $enrollment->id;
+            $school = (int) $enrollment->school_id;
+            $actor = auth()->id();
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($id,$school,$actor) {
+                if (config('automatic_fees.enabled', false)) app(\App\Services\AutomaticFeeCompilation::class)->run($school,$id,$actor);
+            });
+        });
     }
 
     protected $fillable = [

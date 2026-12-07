@@ -32,6 +32,17 @@
     </div>
 
 
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+        <form method="POST" action="{{ route('fee-compile.process') }}" onsubmit="return confirm('Compile all eligible pending students in this academic year?')">
+            @csrf
+            <input type="hidden" name="compile_pending" value="1">
+            <div class="row g-2 align-items-end"><div class="col-md-5"><label class="form-label">Academic Year (automatic compilation)</label>
+            <select name="academic_year_id" class="form-select" required><option value="">Select year</option>@foreach($academicYears as $year) @if($year->start_date->format('Y-m-d') === '2027-04-01' && $year->end_date->format('Y-m-d') === '2028-03-31')<option value="{{ $year->id }}">{{ $year->name }}</option>@endif @endforeach</select></div>
+            <div class="col-md-5"><button class="btn btn-primary" type="submit">Compile All Pending Students</button></div></div>
+            <small class="text-muted">Existing assignments are skipped. Unresolved application payments and invalid templates remain pending.</small>
+        </form>
+    </div></div>
+
     <div class="card border-0 shadow-sm">
 
         <div class="card-header bg-white">

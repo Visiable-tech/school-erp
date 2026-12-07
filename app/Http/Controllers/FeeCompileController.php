@@ -385,6 +385,18 @@ class FeeCompileController extends Controller
 
     public function compile(Request $request)
     {
+        $service = app(\App\Services\AutomaticFeeCompilation::class);
+        $school = (int) Auth::user()->school_id;
+        if ($request->boolean('compile_pending')) {
+            $data = $request->validate(['academic_year_id'=>'required|integer']);
+            $year = (int) $data['academic_year_id'];
+            if (!$service->supported($school,$year)) return back()->with('error','Bulk automatic compilation is restricted to 2027–2028.');
+            $counts = [];
+            $service->pending($school,$year)->chunkById(50,function($rows) use($service,$school,&$counts){
+                foreach($rows as $row){$result=$service->run($school,$row->id,Auth::id());$counts[$result]=($counts[$result]??0)+1;}
+            });
+            return redirect()->route('fee-compile.index',['history_year'=>$year])->with('success','Compiled: '.($counts['compiled']??0).'; pending: '.($counts['pending']??0).'; already assigned: '.($counts['already_assigned']??0).'. See Laravel log for pending reasons.');
+        }
         $schoolId = Auth::user()->school_id;
 
         $validated =
@@ -467,6 +479,12 @@ class FeeCompileController extends Controller
             );
         }
 
+
+        if ($service->supported($school,(int)$validated['academic_year_id'])) {
+            $counts=[];
+            foreach($enrollments as $enrollment){$result=$service->run($school,$enrollment->id,Auth::id(),$feeStructure->id);$counts[$result]=($counts[$result]??0)+1;}
+            return redirect()->route('fee-compile.index')->with('success','Compiled: '.($counts['compiled']??0).'; pending: '.($counts['pending']??0).'; already assigned: '.($counts['already_assigned']??0).'. See Laravel log for pending reasons.');
+        }
 
         $compiled = 0;
         $skipped = 0;

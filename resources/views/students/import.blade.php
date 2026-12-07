@@ -67,6 +67,27 @@
                 >
 
                     @csrf
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Academic Year *</label>
+                            <select name="academic_year_id" class="form-select" required>
+                                <option value="">Select Academic Year</option>
+                                @foreach($academicYears as $year)
+                                    <option value="{{ $year->id }}" @selected(old('academic_year_id') == $year->id)>{{ $year->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('academic_year_id') <div class="text-danger">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Admission Category *</label>
+                            <select name="admission_category" class="form-select" required>
+                                <option value="new" @selected(old('admission_category', 'new') === 'new')>New Student</option>
+                                <option value="existing" @selected(old('admission_category') === 'existing')>Existing Student (legacy records only)</option>
+                            </select>
+                            @error('admission_category') <div class="text-danger">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-12"><div class="form-text">This import creates new student master records. For students already in ERP, use Student Promotion or Enrollment instead. Excel academic year must match the selection (blank cells use the selected year).</div></div>
+                    </div>
 
 
                     <div class="mb-3">

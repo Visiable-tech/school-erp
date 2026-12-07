@@ -19,7 +19,9 @@ class StudentImportController extends Controller
 {
     public function index()
     {
-        return view('students.import');
+        $academicYears = AcademicYear::where('school_id', auth()->user()->school_id)
+            ->where('status', 1)->orderByDesc('start_date')->get();
+        return view('students.import', compact('academicYears'));
     }
 
 
@@ -47,6 +49,8 @@ class StudentImportController extends Controller
     public function preview(Request $request)
     {
         $request->validate([
+            'academic_year_id' => ['required', 'integer'],
+            'admission_category' => ['required', 'in:new,existing'],
             'file' => [
                 'required',
                 'file',
@@ -59,6 +63,9 @@ class StudentImportController extends Controller
         $schoolId = auth()->user()->school_id;
 
 
+        $selectedYear = AcademicYear::where('school_id', $schoolId)->where('status', 1)
+            ->findOrFail($request->integer('academic_year_id'));
+        $category = $request->input('admission_category');
         $sheets = Excel::toArray(
             [],
             $request->file('file')
@@ -143,6 +150,9 @@ class StudentImportController extends Controller
             }
 
 
+            $excelYear = $this->cleanValue($row['academic_year'] ?? null);
+            $yearMismatch = $excelYear !== null && $excelYear !== '' && $excelYear !== $selectedYear->name;
+            $row['academic_year'] = $selectedYear->name;
             $result = $this->validateImportRow(
                 $row,
                 $schoolId,
@@ -151,6 +161,9 @@ class StudentImportController extends Controller
             );
 
 
+            if ($yearMismatch) {
+                $result['errors'][] = 'Excel academic year does not match selected academic year.';
+            }
             $previewRows[] = [
 
                 'excel_row' =>
@@ -195,6 +208,8 @@ class StudentImportController extends Controller
                 'school_id' => $schoolId,
                 'user_id' => auth()->id(),
                 'rows' => $previewRows,
+                'academic_year_id' => $selectedYear->id,
+                'admission_category' => $category,
             ]
         );
 
@@ -203,7 +218,7 @@ class StudentImportController extends Controller
             'students.import-preview',
             compact(
                 'previewRows',
-                'token'
+                'token', 'selectedYear', 'category'
             )
         );
     }
@@ -260,6 +275,12 @@ class StudentImportController extends Controller
         }
 
 
+        $category = $importData['admission_category'] ?? null;
+        $selectedYear = AcademicYear::where('school_id', $schoolId)->where('status', 1)
+            ->find($importData['academic_year_id'] ?? 0);
+        if (!$selectedYear || !in_array($category, ['new', 'existing'], true)) {
+            return redirect()->route('students.import')->with('error', 'Please create a new import preview.');
+        }
         $rows = collect(
             $importData['rows']
         )
@@ -299,7 +320,7 @@ class StudentImportController extends Controller
                 );
 
 
-            if (!empty($result['errors'])) {
+            if (!empty($result['errors']) || (int) ($result['resolved']['academic_year_id'] ?? 0) !== (int) $selectedYear->id) {
 
                 return redirect()
                     ->route('students.import')
@@ -321,7 +342,7 @@ class StudentImportController extends Controller
             DB::transaction(
                 function () use (
                     $freshRows,
-                    $schoolId
+                    $schoolId, $category
                 ) {
 
                     /*
@@ -712,7 +733,8 @@ class StudentImportController extends Controller
                             ]);
 
 
-                        StudentEnrollment::create([
+                        $enrollment = StudentEnrollment::create([
+                            'admission_category' => $category,
 
                             'school_id' =>
                                 $schoolId,
@@ -746,6 +768,10 @@ class StudentImportController extends Controller
                         ]);
 
 
+                        // Explicit operator classification for imported legacy records.
+                        // The S4 creating hook may infer a different category from admission date.
+                        DB::table('student_enrollments')->where('id', $enrollment->id)
+                            ->where('school_id', $schoolId)->update(['admission_category' => $category]);
                         $count++;
                     }
 

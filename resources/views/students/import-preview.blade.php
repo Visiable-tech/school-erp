@@ -44,6 +44,7 @@
 </div>
 
 
+<div class="alert alert-info">Academic Year: <strong>{{ $selectedYear->name }}</strong> | Admission Category: <strong>{{ ucfirst($category) }}</strong></div>
 <div class="row g-3 mb-4">
 
     <div class="col-md-4">

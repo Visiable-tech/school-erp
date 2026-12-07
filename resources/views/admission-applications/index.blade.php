@@ -4,18 +4,17 @@
 
 @section('content')
 
-<div class="mb-4">
-
-    <h4 class="mb-1">
-        Registrations
-    </h4>
-
-    <div class="text-muted">
-        Manage registrations, approvals and confirmed admissions
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="mb-1">Registrations</h4>
+        <div class="text-muted">Manage registrations, approvals and confirmed admissions</div>
     </div>
-
+    @can('student.create')
+        <a href="{{ route('students.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Add Student
+        </a>
+    @endcan
 </div>
-
 
 <div class="row g-3 mb-4">
     @foreach([

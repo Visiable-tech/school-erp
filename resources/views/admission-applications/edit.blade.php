@@ -39,6 +39,7 @@
 
             $statusColors = [
                 'draft' => 'secondary',
+                'pending' => 'secondary',
                 'submitted' => 'primary',
                 'under_review' => 'warning',
                 'approved' => 'success',
@@ -85,6 +86,27 @@
 </div>
 
 
+
+{{-- Admission information (read-only, including admitted applications) --}}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 fw-bold">
+        Admission Information
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="display_admission_year" class="form-label">Admission Year</label>
+                <input id="display_admission_year" type="text" class="form-control bg-light"
+                    value="{{ $admissionApplication->academicYear->name ?? 'Not Assigned' }}" readonly>
+            </div>
+            <div class="col-md-6">
+                <label for="display_admission_class" class="form-label">Admission For Class</label>
+                <input id="display_admission_class" type="text" class="form-control bg-light"
+                    value="{{ $admissionApplication->schoolClass->name ?? 'Not Assigned' }}" readonly>
+            </div>
+        </div>
+    </div>
+</div>
 
 {{-- =========================================================
      APPLICATION BASIC INFORMATION
@@ -919,6 +941,7 @@
             in_array(
                 $admissionApplication->application_status,
                 [
+                    'pending',
                     'submitted',
                     'under_review',
                     'waiting_list'

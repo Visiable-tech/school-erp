@@ -160,6 +160,7 @@ class FeeStructureController extends Controller
                 'school_class_id' =>
                     $validated['school_class_id'],
                 'section_id' => $validated['section_id'] ?? null,
+                'admission_category' => $validated['admission_category'] ?? 'all',
 
                 'name' =>
                     trim($validated['name']),
@@ -168,7 +169,7 @@ class FeeStructureController extends Controller
                     $validated['description'] ?? null,
 
                 'status' =>
-                    $validated['status'] ?? true,
+                    ($validated['admission_category'] ?? 'all') === 'all' ? ($validated['status'] ?? true) : false,
             ]);
 
             foreach (
@@ -322,6 +323,7 @@ class FeeStructureController extends Controller
                 'school_class_id' =>
                     $validated['school_class_id'],
                 'section_id' => $validated['section_id'] ?? null,
+                'admission_category' => $validated['admission_category'] ?? 'all',
 
                 'name' =>
                     trim($validated['name']),
@@ -330,7 +332,7 @@ class FeeStructureController extends Controller
                     $validated['description'] ?? null,
 
                 'status' =>
-                    $validated['status'] ?? true,
+                    ($validated['admission_category'] ?? 'all') === 'all' ? ($validated['status'] ?? true) : false,
             ]);
 
             /*
@@ -436,6 +438,7 @@ class FeeStructureController extends Controller
     ): array {
 
         return $request->validate([
+            'admission_category' => ['nullable', Rule::in(['all', 'new', 'existing'])],
 
             'academic_year_id' => [
                 'required',

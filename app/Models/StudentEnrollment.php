@@ -9,6 +9,13 @@ class StudentEnrollment extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::creating(function (self $enrollment) {
+            $enrollment->admission_category = \App\Services\EnrollmentAdmissionCategory::resolve($enrollment);
+        });
+    }
+
     protected $fillable = [
 
         'school_id',
@@ -17,6 +24,7 @@ class StudentEnrollment extends Model
         'school_class_id',
         'section_id',
         'student_type_id',
+        'admission_category',
         'promotion_status_id',
 
         'roll_no',

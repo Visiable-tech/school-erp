@@ -361,6 +361,7 @@ class DirectStudentAdmissionController extends Controller
 
 
             StudentEnrollment::create([
+                    'admission_category' => 'new',
 
                 'school_id' => $schoolId,
 

@@ -227,10 +227,10 @@ class StudentFeeAssignmentController extends Controller
                 'id',
                 'name',
                 'academic_year_id',
-                'school_class_id', 'section_id'
+                'school_class_id', 'section_id', 'admission_category'
             ]);
 
-        $structures->each(function ($item) { $item->name .= ' — ' . ($item->section?->name ?? 'All Sections'); });
+        $structures->each(function ($item) { $item->name .= ' — ' . ($item->section?->name ?? 'All Sections') . ' — ' . ucfirst($item->admission_category); });
         return response()->json([
             'structures' => $structures
         ]);
@@ -853,9 +853,7 @@ class StudentFeeAssignmentController extends Controller
             ])
             ->firstOrFail();
 
-        if (!$structure->section_id && FeeStructure::where('school_id', $schoolId)->where('academic_year_id', $academicYear->id)->where('school_class_id', $schoolClass->id)->where('section_id', $section->id)->where('status', 1)->exists()) {
-            throw ValidationException::withMessages(['fee_structure_id' => 'Select a section-specific fee template.']);
-        }
+        \App\Services\FeeTemplateEligibility::assertEligible($enrollment, $structure);
 
         return [
             'academicYear' => $academicYear,
@@ -1168,13 +1166,7 @@ class StudentFeeAssignmentController extends Controller
         * Skip students who already have an assignment
         * for this academic year.
         */
-        if ($structure->section_id) {
-            $enrollmentQuery->where('section_id', $structure->section_id);
-        } else {
-            $enrollmentQuery->whereNotIn('section_id', FeeStructure::where('school_id', $schoolId)
-                ->where('academic_year_id', $academicYear->id)->where('school_class_id', $schoolClass->id)
-                ->where('status', 1)->whereNotNull('section_id')->select('section_id'));
-        }
+        \App\Services\FeeTemplateEligibility::restrict($enrollmentQuery, $structure);
 
         $enrollmentQuery->whereDoesntHave(
             'feeAssignments',
@@ -1261,6 +1253,7 @@ class StudentFeeAssignmentController extends Controller
                                 }
 
 
+                                \App\Services\FeeTemplateEligibility::assertEligible($lockedEnrollment, $structure);
                                 /*
                                 * Recheck inside transaction.
                                 *

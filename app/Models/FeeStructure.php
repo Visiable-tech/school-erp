@@ -14,6 +14,7 @@ class FeeStructure extends Model
         'academic_year_id',
         'school_class_id',
         'section_id',
+        'admission_category',
         'name',
         'description',
         'status',

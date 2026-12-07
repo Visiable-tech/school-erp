@@ -178,6 +178,7 @@
                     <th>Academic Year</th>
                     <th>Class</th>
                     <th>Section</th>
+                    <th>Admission Category</th>
                     <th>Components</th>
                     <th>Cycle Value</th>
                     <th>Status</th>
@@ -226,6 +227,7 @@
 
 
                     <td>{{ $structure->section?->name ?? "All Sections" }}</td>
+                    <td>{{ ucfirst($structure->admission_category ?? "all") }}</td>
                     <td>
 
                         <span class="badge bg-primary">
@@ -329,7 +331,7 @@
 
                 <tr>
 
-                    <td colspan="9"
+                    <td colspan="10"
                         class="text-center text-muted py-5">
 
                         No Fee Templates found.

@@ -177,8 +177,9 @@ class FeeCompileController extends Controller
         ->orderBy('name')
         ->get([
             'id',
-            'name'
+            'name', 'admission_category', 'section_id'
         ]);
+        $templates->each(fn ($t) => $t->name .= ' — ' . ucfirst($t->admission_category));
 
         return response()->json(
             $templates
@@ -483,6 +484,8 @@ class FeeCompileController extends Controller
                 $enrollments as $enrollment
             ) {
 
+                $enrollment = StudentEnrollment::whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
+                \App\Services\FeeTemplateEligibility::assertEligible($enrollment, $feeStructure);
                 /*
                  * Prevent duplicate compilation.
                  */
@@ -808,13 +811,6 @@ class FeeCompileController extends Controller
     }
     private function restrictTemplateEnrollments($query, FeeStructure $template): void
     {
-        if ($template->section_id) {
-            $query->where('section_id', $template->section_id);
-        } else {
-            $query->whereNotIn('section_id', FeeStructure::where('school_id', $template->school_id)
-                ->where('academic_year_id', $template->academic_year_id)
-                ->where('school_class_id', $template->school_class_id)->where('status', 1)
-                ->whereNotNull('section_id')->select('section_id'));
-        }
+        \App\Services\FeeTemplateEligibility::restrict($query, $template);
     }
 }

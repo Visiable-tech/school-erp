@@ -394,6 +394,7 @@ class StudentAdmissionController extends Controller
                 */
 
                 StudentEnrollment::create([
+                    'admission_category' => 'new',
 
                     'school_id' =>
                         $schoolId,

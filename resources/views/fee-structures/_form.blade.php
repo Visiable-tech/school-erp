@@ -1,4 +1,14 @@
 <div class="row g-3">
+    <div class="col-12 alert alert-warning">New/Existing templates are saved inactive until fee assignment and compilation are updated in S3. Do not compile these templates yet.</div>
+    <div class="col-md-3">
+        <label class="form-label">Admission Category</label>
+        <select name="admission_category" class="form-select">
+            @foreach(['all' => 'All Students', 'new' => 'New Student', 'existing' => 'Existing Student'] as $key => $label)
+                <option value="{{ $key }}" @selected(old('admission_category', $feeStructure->admission_category ?? 'all') === $key)>{{ $label }}</option>
+            @endforeach
+        </select>
+        @error('admission_category') <div class="text-danger">{{ $message }}</div> @enderror
+    </div>
 
     <div class="col-md-3">
 

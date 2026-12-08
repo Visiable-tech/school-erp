@@ -759,19 +759,6 @@
                     @endhasanyrole
 
 
-                    {{-- =================================================
-                        INSTRUCTIONS
-                    ================================================== --}}
-
-                    <a href="#">
-
-                        <i class="bi bi-info-circle me-2"></i>
-
-                        Instructions
-
-                    </a>
-
-
                 </div>
 
             </div>

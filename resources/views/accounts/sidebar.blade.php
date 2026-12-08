@@ -5,11 +5,13 @@
     $groups = [
         ['expenses','Income & Expenses','bi-receipt',[
             ['Expense Register','accounts.expenses',[],null],
+            ['Daily Income & Expense Register','accounts.daily-cashflow',[],'accounts.reports.view'],
             ['Expense Categories','accounts.categories',[],'accounts.category.manage'],
             ['Expense Payment Report',$reportRoute,['report'=>'expenses'],'accounts.reports.view'],
         ]],
         ['vendors','Vendor Management','bi-building',[
-            ['Vendor List / Invoices / Payments','accounts.vendors.index',[],null],
+            ['Vendor List','accounts.vendors.index',[],null],
+            ['Vendor Payments','accounts.vendors.payments',[],null],
             ['Vendor Outstanding',$reportRoute,['report'=>'vendors'],'accounts.reports.view'],
         ]],
         ['salary','Salary & Payroll','bi-cash-stack',[
@@ -46,7 +48,8 @@
         $visible = collect($items)->filter(fn($item) => \Illuminate\Support\Facades\Route::has($item[1]) && (!$item[3] || auth()->user()->can($item[3])));
         $isActive = function($item) use ($reportRoute,$reportKey) {
             if ($item[1] === $reportRoute) return request()->routeIs($reportRoute) && $reportKey === $item[2]['report'];
-            if ($item[1] === 'accounts.vendors.index') return request()->routeIs('accounts.vendors.*');
+            if ($item[1] === 'accounts.vendors.index') return request()->routeIs('accounts.vendors.index','accounts.vendors.edit');
+            if ($item[1] === 'accounts.vendors.payments') return request()->routeIs('accounts.vendors.payments','accounts.vendors.ledger','accounts.vendors.voucher');
             if ($item[1] === 'accounts.salary.index') return request()->routeIs('accounts.salary.*');
             if ($item[1] === 'accounts.ledger.index') return request()->routeIs('accounts.ledger.*');
             return request()->routeIs($item[1]);

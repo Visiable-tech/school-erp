@@ -3,6 +3,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AccountVendorController;
 Route::middleware(['auth','permission:accounts.view'])->prefix('accounts/vendors')->name('accounts.vendors.')->group(function(){
  Route::get('/',[AccountVendorController::class,'index'])->name('index');
+ Route::get('/payments',[AccountVendorController::class,'payments'])->name('payments');
+ Route::get('/{id}/edit',[AccountVendorController::class,'edit'])->middleware('permission:accounts.vendor.manage')->name('edit');
+ Route::delete('/{id}',[AccountVendorController::class,'destroy'])->middleware('permission:accounts.vendor.manage')->name('destroy');
  Route::post('/',[AccountVendorController::class,'store'])->middleware('permission:accounts.vendor.manage')->name('store');
  Route::put('/{id}',[AccountVendorController::class,'update'])->middleware('permission:accounts.vendor.manage')->name('update');
  Route::get('/{id}/ledger',[AccountVendorController::class,'ledger'])->name('ledger');

@@ -12,5 +12,7 @@ Route::middleware(['auth','permission:accounts.view'])->prefix('accounts/vendors
  Route::post('/{id}/invoices',[AccountVendorController::class,'invoice'])->middleware('permission:accounts.vendor.invoice')->name('invoice');
  Route::post('/invoices/{id}/review',[AccountVendorController::class,'review'])->middleware('permission:accounts.vendor.approve')->name('review');
  Route::post('/invoices/{id}/pay',[AccountVendorController::class,'pay'])->middleware('permission:accounts.vendor.pay')->name('pay');
+ Route::put('/invoices/{id}',[AccountVendorController::class,'modifyInvoice'])->middleware('permission:accounts.vendor.invoice')->name('invoice.update');
+ Route::delete('/invoices/{id}',[AccountVendorController::class,'deleteInvoice'])->middleware('permission:accounts.vendor.invoice')->name('invoice.delete');
  Route::get('/payments/{id}/voucher',[AccountVendorController::class,'voucher'])->name('voucher');
 });

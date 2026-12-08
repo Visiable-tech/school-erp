@@ -121,7 +121,7 @@ class FeeLedgerService
 
         } elseif ($paidAmount > 0) {
 
-            $paymentStatus = $due->on_demand_key ? 'partial' : 'partially_paid';
+            $paymentStatus = 'partial';
 
         } else {
 

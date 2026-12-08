@@ -1031,7 +1031,7 @@ class FeeWaiverAssignmentController extends Controller
             return 'paid';
         }
 
-        return 'partially_paid';
+        return 'partial';
     }
 
 

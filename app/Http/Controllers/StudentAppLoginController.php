@@ -114,6 +114,7 @@ class StudentAppLoginController extends Controller {
  StudentAppAccount::create(['school_id'=>$school,'student_id'=>$s->id,'login_id'=>$s->admission_no,'password'=>$password,'is_active'=>true,'must_change_password'=>true]);
  $credentials[]=['student_name'=>$s->student_name,'login_id'=>$s->admission_no,'password'=>$password];
  }});
+ if(!$credentials)return back()->with('success','No new accounts generated. Existing passwords cannot be downloaded.');
  return $this->credentialDownload($credentials);
  }
  public function reset(Request $r,int $student){$this->authorizeManage($r);$s=$this->students($r)->where('id',$student)->first();abort_unless($s,404);
@@ -121,5 +122,5 @@ class StudentAppLoginController extends Controller {
  return $this->credentialDownload([['student_name'=>$s->student_name,'login_id'=>$a->login_id,'password'=>$password]]);
  }
  public function toggle(Request $r,int $student){$this->authorizeManage($r);$this->students($r)->where('id',$student)->first() ?? abort(404);$a=StudentAppAccount::where('student_id',$student)->where('school_id',$this->school($r))->firstOrFail();$a->update(['is_active'=>!$a->is_active]);if(!$a->is_active)$a->tokens()->delete();return back()->with('success','Student app account status updated.');}
- private function credentialDownload(array $credentials){$f=fopen('php://temp','w+');fputcsv($f,['Student Name','Login ID','Temporary Password']);foreach($credentials as $row){$row=array_map(fn($value)=>preg_match('/^[\s]*[=+@-]/u',(string)$value)?"'".$value:$value,$row);fputcsv($f,$row);}rewind($f);$csv=stream_get_contents($f);fclose($f);return response($csv,200,['Content-Type'=>'text/csv; charset=UTF-8','Content-Disposition'=>'attachment; filename="student-app-credentials.csv"','Cache-Control'=>'no-store, private','Pragma'=>'no-cache']);}
+ private function credentialDownload(array $credentials){$f=fopen('php://temp','w+');fputcsv($f,['Student Name','Login ID','Temporary Password']);foreach($credentials as $row){$row=array_map(fn($value)=>preg_match('/^[\s]*[=+@-]/u',(string)$value)?"'".$value:$value,$row);fputcsv($f,$row);}rewind($f);$csv=stream_get_contents($f);fclose($f);return response()->streamDownload(function () use ($csv) { echo "\xEF\xBB\xBF", $csv; }, "student-app-credentials-".now()->format("Ymd-His").".csv", ['Content-Type'=>'text/csv; charset=UTF-8','Cache-Control'=>'no-store, private','Pragma'=>'no-cache','X-Content-Type-Options'=>'nosniff']);}
 }

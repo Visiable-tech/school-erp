@@ -15,19 +15,19 @@
     <input type="hidden" name="academic_year_id" value="{{ request('academic_year_id') }}">
     <button type="submit" class="btn btn-success" @disabled(!request('academic_year_id'))
         onclick="return confirm('Generate missing passwords for ALL eligible students in the applied academic year? Existing accounts will not change. Store the downloaded CSV securely.')">
-        Generate All Student Passwords
+        Generate &amp; Download All Student Passwords
     </button>
     <small class="d-block text-muted">Select an academic year and click Filter Students first. All classes and sections are included, across every page.</small>
 </form>
 <form method="POST" action="{{ route('student-app-logins.generate-filtered') }}" class="mb-3">@csrf
 <input type="hidden" name="academic_year_id" value="{{ request('academic_year_id') }}"><input type="hidden" name="school_class_id" value="{{ request('school_class_id') }}"><input type="hidden" name="section_id" value="{{ request('section_id') }}">
-<button class="btn btn-success" type="submit" @disabled(!request('academic_year_id') || !request('school_class_id') || !request('section_id')) onclick="return confirm('Generate passwords for ALL eligible students without accounts in this academic year, class and section?')">Generate All Passwords for Filtered Class/Section</button>
+<button class="btn btn-success" type="submit" @disabled(!request('academic_year_id') || !request('school_class_id') || !request('section_id')) onclick="return confirm('Generate passwords for ALL eligible students without accounts in this academic year, class and section?')">Generate &amp; Download Class/Section Passwords</button>
 <small class="d-block text-muted">Choose academic year, class and section first. Existing accounts are skipped.</small></form>
 <form method="POST" action="{{ route('student-app-logins.generate') }}" id="bulk-form">@csrf
-<button class="btn btn-primary mb-3" type="submit" onclick="return confirm('Generate temporary passwords for selected students without accounts? Download the CSV immediately and store it securely.')">Generate Selected Passwords</button>
+<button class="btn btn-primary mb-3" type="submit" onclick="return confirm('Generate temporary passwords for selected students without accounts? Download the CSV immediately and store it securely.')">Generate &amp; Download Selected Passwords</button>
 <div class="table-responsive"><table class="table table-bordered table-striped align-middle"><thead><tr><th><input type="checkbox" id="select-all"></th><th>Student</th><th>Login ID (Admission No.)</th><th>Status</th><th>Actions</th></tr></thead><tbody>
 @forelse($students as $s)<tr><td><input type="checkbox" name="student_ids[]" value="{{ $s->id }}" @disabled($s->account_id || !$s->status)></td><td>{{ $s->student_name }}</td><td>{{ $s->admission_no }}</td><td>@if(!$s->account_id)Not generated @elseif($s->account_active)Active @else Disabled @endif</td><td>
-@if($s->account_id)<button type="submit" form="reset-{{ $s->id }}" class="btn btn-sm btn-outline-warning" onclick="return confirm('Reset password and revoke existing sessions?')">Reset Password</button> <button type="submit" form="toggle-{{ $s->id }}" class="btn btn-sm btn-outline-secondary">{{ $s->account_active ? 'Disable' : 'Enable' }}</button>@endif
+@if($s->account_id)<button type="submit" form="reset-{{ $s->id }}" class="btn btn-sm btn-outline-warning" onclick="return confirm('Reset password and revoke existing sessions?')">Reset &amp; Download Password</button> <button type="submit" form="toggle-{{ $s->id }}" class="btn btn-sm btn-outline-secondary">{{ $s->account_active ? 'Disable' : 'Enable' }}</button>@endif
 </td></tr>@empty<tr><td colspan="5">No students found.</td></tr>@endforelse
 </tbody></table></div></form>
 @foreach($students as $s)@if($s->account_id)
@@ -35,6 +35,6 @@
 <form id="toggle-{{ $s->id }}" method="POST" action="{{ route('student-app-logins.toggle',$s->id) }}">@csrf</form>
 @endif @endforeach
 {{ $students->links() }}
-<p class="text-muted small">Passwords are never stored in plain text. The generated CSV is available only in the immediate response. Generate Selected skips accounts that already exist.</p>
+<p class="text-muted small">The CSV downloads immediately after successful generation. Refresh this page to see updated account statuses. Passwords are never stored in plain text. The generated CSV is available only in the immediate response. Generate Selected skips accounts that already exist.</p>
 </div><script>document.getElementById('select-all').addEventListener('change',function(){document.querySelectorAll('input[name="student_ids[]"]:not(:disabled)').forEach(x=>x.checked=this.checked)});</script>
 @endsection

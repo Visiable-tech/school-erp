@@ -67,12 +67,35 @@ class StudentAppLoginController extends Controller {
 }
  public function generateFiltered(Request $r){
   $this->authorizeManage($r);
-  $r->validate(['academic_year_id'=>'required|integer','school_class_id'=>'required|integer','section_id'=>'required|integer']);
-  $ids=$this->filteredStudents($r)->where('students.status',1)->where('se.enrollment_status', 'active')->whereNotExists(function($q){$q->selectRaw('1')->from('student_app_accounts as a')->whereColumn('a.student_id','students.id');})->limit(501)->pluck('students.id')->all();
-  if(count($ids)>500)throw ValidationException::withMessages(['students'=>'More than 500 accounts match. Please generate in smaller batches.']);
-  if(!$ids) return back()->with('success','No eligible students without app accounts in this selection.');
-  $r->merge(['student_ids'=>$ids]);
-  return $this->generate($r);
+  $school=$this->school($r);
+  $all=$r->boolean('all_year');
+  $v=$r->validate([
+   'all_year'=>'sometimes|boolean',
+   'academic_year_id'=>['required','integer',Rule::exists('academic_years','id')->where('school_id',$school)],
+   'school_class_id'=>[$all?'nullable':'required','integer',Rule::exists('school_classes','id')->where('school_id',$school)],
+   'section_id'=>[$all?'nullable':'required','integer',Rule::exists('sections','id')->where('school_id',$school)],
+  ]);
+  $query=$this->students($r)->where('students.status',1)
+   ->whereExists(function($q)use($v,$all){
+    $q->selectRaw('1')->from('student_enrollments as se')
+     ->whereColumn('se.student_id','students.id')->whereColumn('se.school_id','students.school_id')
+     ->where('se.academic_year_id',$v['academic_year_id'])->where('se.is_current',1)->where('se.status',1);
+    if(!$all)$q->where('se.school_class_id',$v['school_class_id'])->where('se.section_id',$v['section_id']);
+   });
+  $credentials=[];
+  DB::transaction(function()use($query,$school,&$credentials){
+   $rows=$query->orderBy('students.id')->lockForUpdate()->get(['students.id','students.admission_no','students.student_name']);
+   foreach($rows as $s){
+    if(StudentAppAccount::where('student_id',$s->id)->exists())continue;
+    if(trim((string)$s->admission_no)==='' || StudentAppAccount::where('login_id',$s->admission_no)->exists())
+     throw ValidationException::withMessages(['students'=>'Missing or duplicate admission/login number. No new accounts were saved. Check student ID '.$s->id.'.']);
+    $password=$this->generatePassword();
+    StudentAppAccount::create(['school_id'=>$school,'student_id'=>$s->id,'login_id'=>$s->admission_no,'password'=>$password,'is_active'=>true,'must_change_password'=>true]);
+    $credentials[]=['student_name'=>$s->student_name,'login_id'=>$s->admission_no,'password'=>$password];
+   }
+  });
+  if(!$credentials)return back()->with('success','No eligible students without app accounts in this selection.');
+  return $this->credentialDownload($credentials);
  }
  private function generatePassword():string {return Str::password(12,letters:true,numbers:true,symbols:false,spaces:false);}
  private function ensureUniqueAdmissionNumbers(array $ids, int $school):void {
@@ -98,5 +121,5 @@ class StudentAppLoginController extends Controller {
  return $this->credentialDownload([['student_name'=>$s->student_name,'login_id'=>$a->login_id,'password'=>$password]]);
  }
  public function toggle(Request $r,int $student){$this->authorizeManage($r);$this->students($r)->where('id',$student)->first() ?? abort(404);$a=StudentAppAccount::where('student_id',$student)->where('school_id',$this->school($r))->firstOrFail();$a->update(['is_active'=>!$a->is_active]);if(!$a->is_active)$a->tokens()->delete();return back()->with('success','Student app account status updated.');}
- private function credentialDownload(array $credentials){$f=fopen('php://temp','w+');fputcsv($f,['Student Name','Login ID','Temporary Password']);foreach($credentials as $row)fputcsv($f,$row);rewind($f);$csv=stream_get_contents($f);fclose($f);return response($csv,200,['Content-Type'=>'text/csv; charset=UTF-8','Content-Disposition'=>'attachment; filename="student-app-credentials.csv"','Cache-Control'=>'no-store, private','Pragma'=>'no-cache']);}
+ private function credentialDownload(array $credentials){$f=fopen('php://temp','w+');fputcsv($f,['Student Name','Login ID','Temporary Password']);foreach($credentials as $row){$row=array_map(fn($value)=>preg_match('/^[\s]*[=+@-]/u',(string)$value)?"'".$value:$value,$row);fputcsv($f,$row);}rewind($f);$csv=stream_get_contents($f);fclose($f);return response($csv,200,['Content-Type'=>'text/csv; charset=UTF-8','Content-Disposition'=>'attachment; filename="student-app-credentials.csv"','Cache-Control'=>'no-store, private','Pragma'=>'no-cache']);}
 }

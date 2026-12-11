@@ -56,7 +56,9 @@
                 'student-documents.*',
 
                 'student-management.*',
-                'student-information.dashboard'
+                'student-information.dashboard',
+
+                'student-app-logins.*'
             );
 
         @endphp

@@ -236,34 +236,33 @@
     @endif
 
 
-    @php
-        $canCancel = auth()->user()->hasRole('Super Admin');
-        $canCorrect = auth()->user()->hasAnyRole(['Super Admin', 'Accounts', 'Accountant']) && auth()->user()->can('fee-collection.create') && auth()->user()->can('fee-collection.view') && in_array(strtolower((string) $feeReceipt->payment_mode), ['cash', 'upi'], true) && $feeReceipt->collected_by && !$feeReceipt->cheque_no;
-    @endphp
-    @if($feeReceipt->status === 'posted' && ($canCancel || $canCorrect))
-        @if($feeReceipt->isModificationLocked())
-            <div class="alert alert-secondary"><i class="bi bi-lock"></i> Receipt locked: 7-day modification period expired.</div>
-        @else
-            <div class="card border-danger" id="receipt-correction">
-                <div class="card-header text-danger">{{ $canCancel ? 'Cancel or Correct Receipt' : 'Correct Receipt' }}</div>
-                <div class="card-body">
-                    @if($errors->any())
-                        <div class="alert alert-danger">{{ $errors->first() }}</div>
-                    @endif
-                    <form method="POST" action="{{ route($canCancel ? 'fee-receipts.cancel' : 'fee-receipts.correct', $feeReceipt) }}">
-                        @csrf
-                        <label class="form-label">Cancellation / Correction Reason</label>
-                        <textarea name="cancellation_reason" class="form-control mb-3" rows="3" maxlength="1980" required>{{ old('cancellation_reason') }}</textarea>
-                        @if($canCancel)
-                            <button type="submit" class="btn btn-danger" onclick="return confirm('Cancel this receipt and restore the student fee balances?')">Cancel &amp; Reverse Receipt</button>
-                        @endif
-                        @if($canCorrect)
-                            <button type="submit" formaction="{{ route('fee-receipts.correct', $feeReceipt) }}" class="btn btn-warning" onclick="return confirm('The original receipt will be cancelled. Complete a new receipt for the same student. Continue?')">Correct &amp; Recollect</button>
-                        @endif
-                    </form>
-                </div>
+    @if($feeReceipt->status === 'posted' && auth()->user()->can('fee-collection.create') && auth()->user()->can('fee-collection.view') && in_array(strtolower((string)$feeReceipt->payment_mode), ['cash','upi'], true) && $feeReceipt->collected_by && !$feeReceipt->cheque_no)
+        <div class="card border-primary" id="receipt-correction">
+            <div class="card-header">Edit Receipt</div>
+            <div class="card-body">
+                @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+                <form method="POST" action="{{ route('fee-receipts.correct', $feeReceipt) }}">
+                    @csrf
+                    <label class="form-label">Payment Date</label>
+                    <input type="date" name="payment_date" class="form-control mb-3" required value="{{ old('payment_date', $feeReceipt->payment_date->format('Y-m-d')) }}">
+                    <div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Installment</th><th>Original Paid</th><th>New Paid Amount (₹)</th></tr></thead><tbody>
+                    @foreach($feeReceipt->items as $item)
+                    <tr><td>{{ $item->installment_name }}</td><td>{{ number_format($item->amount,2) }}</td><td><input class="form-control receipt-edit-amount" type="number" min="0" step="0.01" required name="amounts[{{ $item->id }}]" value="{{ old('amounts.'.$item->id, $item->amount) }}"></td></tr>
+                    @endforeach
+                    </tbody></table></div>
+                    <p>Revised total: ₹<strong id="receipt-edit-total"></strong></p>
+                    <label class="form-label">Reason for Modification</label>
+                    <textarea name="reason" class="form-control mb-3" required maxlength="1000">{{ old('reason') }}</textarea>
+                    <button class="btn btn-primary" type="submit" onclick="return confirm('Update this receipt and student balances?')">Update Receipt</button>
+                </form>
             </div>
-        @endif
+        </div>
+        <script>
+        (() => { const fields = document.querySelectorAll('.receipt-edit-amount'); const total = document.getElementById('receipt-edit-total'); const refresh = () => total.textContent = Array.from(fields).reduce((s,f)=>s+Math.round((Number(f.value)||0)*100),0)/100; fields.forEach(f=>f.addEventListener('input',refresh)); refresh(); })();
+        </script>
+    @endif
+    @if($feeReceipt->status === 'posted' && auth()->user()->hasRole('Super Admin') && !$feeReceipt->isModificationLocked())
+        <div class="card border-danger mt-3"><div class="card-body"><form method="POST" action="{{ route('fee-receipts.cancel', $feeReceipt) }}">@csrf<label class="form-label">Cancellation Reason</label><textarea name="cancellation_reason" class="form-control mb-2" required maxlength="1980"></textarea><button class="btn btn-danger" onclick="return confirm('Cancel and reverse this receipt?')">Cancel Receipt</button></form></div></div>
     @endif
 
 </div>

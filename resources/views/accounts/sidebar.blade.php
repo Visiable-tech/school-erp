@@ -10,9 +10,12 @@
             ['Expense Payment Report',$reportRoute,['report'=>'expenses'],'accounts.reports.view'],
         ]],
         ['vendors','Vendor Management','bi-building',[
+            ['Vendor Dashboard','accounts.vendors.payments',['screen'=>'dashboard'],null],
             ['Vendor List','accounts.vendors.index',[],null],
-            ['Vendor Payments','accounts.vendors.payments',[],null],
-            ['Vendor Outstanding',$reportRoute,['report'=>'vendors'],'accounts.reports.view'],
+            ['Vendor Ledger','accounts.vendors.payments',[],null],
+            ['Vendor Outstanding','accounts.vendors.payments',['balance'=>'outstanding'],null],
+            ['Vendor Advance','accounts.vendors.payments',['balance'=>'advance'],null],
+            ['Payment Register','accounts.vendors.register',[],null],
         ]],
         ['salary','Salary & Payroll','bi-cash-stack',[
             ['Salary Register & Disbursement','accounts.salary.index',[],'accounts.salary.view'],
@@ -49,7 +52,7 @@
         $isActive = function($item) use ($reportRoute,$reportKey) {
             if ($item[1] === $reportRoute) return request()->routeIs($reportRoute) && $reportKey === $item[2]['report'];
             if ($item[1] === 'accounts.vendors.index') return request()->routeIs('accounts.vendors.index','accounts.vendors.edit');
-            if ($item[1] === 'accounts.vendors.payments') return request()->routeIs('accounts.vendors.payments','accounts.vendors.ledger','accounts.vendors.voucher');
+            if ($item[1] === 'accounts.vendors.payments') { if (!empty($item[2])) return request()->routeIs('accounts.vendors.payments') && collect($item[2])->every(fn($value,$key)=>request($key)===$value); return request()->routeIs('accounts.vendors.ledger','accounts.vendors.voucher') || (request()->routeIs('accounts.vendors.payments') && !request('balance') && !request('screen')); }
             if ($item[1] === 'accounts.salary.index') return request()->routeIs('accounts.salary.*');
             if ($item[1] === 'accounts.ledger.index') return request()->routeIs('accounts.ledger.*');
             return request()->routeIs($item[1]);

@@ -853,12 +853,7 @@ class FeeReceiptController extends Controller
 
     public function correct(Request $request, FeeCollection $feeReceipt)
     {
-        $this->authorizeSchool($feeReceipt);
-        $user = Auth::user();
-        abort_unless($user->hasAnyRole(['Super Admin', 'Accounts', 'Accountant'])
-            && $user->can('fee-collection.create') && $user->can('fee-collection.view'), 403);
-        $request->merge(['correction' => true]);
-        return $this->reverseReceipt($request, $feeReceipt);
+        return app(FeeReceiptEditController::class)->update($request, $feeReceipt, $this->ledger);
     }
 
     public function cancel(Request $request, FeeCollection $feeReceipt)

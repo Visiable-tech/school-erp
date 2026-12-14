@@ -178,17 +178,11 @@
                             <td>
 
                                 @if($receipt->status === 'posted')
-
-                                    <span class="badge bg-success">
-                                        Posted
-                                    </span>
-
+                                    <span class="badge bg-success">Posted</span>
+                                @elseif($receipt->status === 'cancelled')
+                                    <span class="badge bg-danger">Cancelled</span>
                                 @else
-
-                                    <span class="badge bg-danger">
-                                        Cancelled
-                                    </span>
-
+                                    <span class="badge bg-secondary">{{ ucfirst($receipt->status) }}</span>
                                 @endif
 
                             </td>
@@ -215,17 +209,8 @@
                                     </a>
 
                                 @endcan
-                                @if($receipt->status === 'posted' && (auth()->user()->hasRole('Super Admin') || (auth()->user()->hasAnyRole(['Super Admin', 'Accounts', 'Accountant']) && auth()->user()->can('fee-collection.create') && auth()->user()->can('fee-collection.view'))))
-                                    @if($receipt->isModificationLocked())
-                                        <span class="badge bg-secondary"><i class="bi bi-lock"></i> Locked</span>
-                                    @else
-                                        @if(auth()->user()->hasAnyRole(['Super Admin', 'Accounts', 'Accountant']) && auth()->user()->can('fee-collection.create') && auth()->user()->can('fee-collection.view') && in_array(strtolower((string) $receipt->payment_mode), ['cash', 'upi'], true) && $receipt->collected_by && !$receipt->cheque_no)
-                                            <a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-warning" title="Correct receipt"><i class="bi bi-pencil-square"></i></a>
-                                        @endif
-                                        @role('Super Admin')
-                                            <a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-danger" title="Cancel receipt"><i class="bi bi-x-circle"></i></a>
-                                        @endrole
-                                    @endif
+                                @if($receipt->status === 'posted' && auth()->user()->can('fee-collection.create') && auth()->user()->can('fee-collection.view') && in_array(strtolower((string)$receipt->payment_mode), ['cash','upi'], true) && $receipt->collected_by && !$receipt->cheque_no)
+                                    <a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-success" title="Edit receipt"><i class="bi bi-pencil-square"></i></a>
                                 @endif
 
                             </td>

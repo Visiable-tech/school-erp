@@ -10,6 +10,7 @@ Route::middleware(['auth','permission:accounts.view'])->prefix('accounts/vendors
  Route::post('/',[AccountVendorController::class,'store'])->middleware('permission:accounts.vendor.manage')->name('store');
  Route::put('/{id}',[AccountVendorController::class,'update'])->middleware('permission:accounts.vendor.manage')->name('update');
  Route::post('/{id}/on-account',[AccountVendorController::class,'onAccount'])->middleware('permission:accounts.vendor.pay')->name('on-account');
+ Route::match(['put','delete'],'/{vendorId}/transactions/{kind}/{id}',[AccountVendorController::class,'changeTransaction'])->name('transaction.change');
  Route::get('/{id}/ledger',[AccountVendorController::class,'ledger'])->name('ledger');
  Route::post('/{id}/invoices',[AccountVendorController::class,'invoice'])->middleware('permission:accounts.vendor.invoice')->name('invoice');
  Route::post('/invoices/{id}/review',[AccountVendorController::class,'review'])->middleware('permission:accounts.vendor.approve')->name('review');

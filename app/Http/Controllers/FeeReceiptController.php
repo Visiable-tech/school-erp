@@ -851,12 +851,33 @@ class FeeReceiptController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function cancel(
+    public function correct(Request $request, FeeCollection $feeReceipt)
+    {
+        $this->authorizeSchool($feeReceipt);
+        $user = Auth::user();
+        abort_unless($user->hasAnyRole(['Super Admin', 'Accounts', 'Accountant'])
+            && $user->can('fee-collection.create') && $user->can('fee-collection.view'), 403);
+        $request->merge(['correction' => true]);
+        return $this->reverseReceipt($request, $feeReceipt);
+    }
+
+    public function cancel(Request $request, FeeCollection $feeReceipt)
+    {
+        $this->authorizeSchool($feeReceipt);
+        abort_unless(Auth::user()->hasRole('Super Admin'), 403);
+        // Legacy correction requests must pass the same correction checks.
+        if ($request->boolean('correction')) {
+            return $this->correct($request, $feeReceipt);
+        }
+        $request->merge(['correction' => false]);
+        return $this->reverseReceipt($request, $feeReceipt);
+    }
+
+    private function reverseReceipt(
         Request $request,
         FeeCollection $feeReceipt
     ) {
         $this->authorizeSchool($feeReceipt);
-        abort_unless(Auth::user()->hasRole('Super Admin'), 403);
         abort_if($feeReceipt->isModificationLocked(), 403, 'Receipt modification period has expired.');
 
         $validated = $request->validate([
@@ -879,6 +900,16 @@ class FeeReceiptController extends Controller
                 ]);
             }
 
+            if (!empty($validated['correction'])) {
+                abort_unless(in_array(strtolower((string) $receipt->payment_mode), ['cash', 'upi'], true)
+                    && $receipt->collected_by && !$receipt->cheque_no, 403,
+                    'Only manually collected cash/UPI receipts can be corrected.');
+                if (\Illuminate\Support\Facades\Schema::hasTable('online_fee_transactions')) {
+                    abort_if(DB::table('online_fee_transactions')->where('school_id', $receipt->school_id)
+                        ->where('receipt_id', $receipt->id)->exists(), 403, 'Gateway receipts cannot be corrected.');
+                }
+            }
+
             // Never cancel a receipt while an active refund exists.
             $hasActiveRefund = DB::table('fee_refunds')
                 ->where('school_id', $receipt->school_id)
@@ -899,6 +930,7 @@ class FeeReceiptController extends Controller
                 ->first();
 
             if ($chequeDd) {
+                abort_if(!empty($validated['correction']), 403, 'Cheque/DD receipts cannot be corrected here.');
 
                 // Bounce() already reversed the payment, so never reverse it again.
                 if (

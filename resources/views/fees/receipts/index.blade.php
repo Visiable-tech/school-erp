@@ -214,20 +214,19 @@
 
                                     </a>
 
-                                    <a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-warning" title="Correct receipt"><i class="bi bi-pencil-square"></i></a>
-                                    <a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-danger" title="Cancel receipt"><i class="bi bi-x-circle"></i></a>
-
                                 @endcan
-                                @role('Super Admin')
-                                    @if($receipt->status === 'posted')
-                                        @if($receipt->isModificationLocked())
-                                            <span class="badge bg-secondary" title="7-day modification period expired"><i class="bi bi-lock"></i> Locked</span>
-                                        @else
-                                            <!--<a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-warning" title="Correct receipt"><i class="bi bi-pencil-square"></i></a>
-                                            <a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-danger" title="Cancel receipt"><i class="bi bi-x-circle"></i></a>-->
+                                @if($receipt->status === 'posted' && (auth()->user()->hasRole('Super Admin') || (auth()->user()->hasAnyRole(['Super Admin', 'Accounts', 'Accountant']) && auth()->user()->can('fee-collection.create') && auth()->user()->can('fee-collection.view'))))
+                                    @if($receipt->isModificationLocked())
+                                        <span class="badge bg-secondary"><i class="bi bi-lock"></i> Locked</span>
+                                    @else
+                                        @if(auth()->user()->hasAnyRole(['Super Admin', 'Accounts', 'Accountant']) && auth()->user()->can('fee-collection.create') && auth()->user()->can('fee-collection.view') && in_array(strtolower((string) $receipt->payment_mode), ['cash', 'upi'], true) && $receipt->collected_by && !$receipt->cheque_no)
+                                            <a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-warning" title="Correct receipt"><i class="bi bi-pencil-square"></i></a>
                                         @endif
+                                        @role('Super Admin')
+                                            <a href="{{ route('fee-receipts.show', $receipt) }}#receipt-correction" class="btn btn-sm btn-outline-danger" title="Cancel receipt"><i class="bi bi-x-circle"></i></a>
+                                        @endrole
                                     @endif
-                                @endrole
+                                @endif
 
                             </td>
 

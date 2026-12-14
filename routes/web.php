@@ -3832,6 +3832,8 @@ require __DIR__.'/on_demand_fees.php';
 
 require __DIR__.'/daily_cashflow.php';
 
+require __DIR__.'/fee_receipt_edit.php';
+
 
 
 

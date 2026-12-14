@@ -87,6 +87,7 @@
 
                 $feeOptionalOpen = request()->routeIs(
                     'student-fee-assignments.*',
+                    'student-fee-overrides.*',
                     'optional-fee-assignments.*',
                     'concession-assignments.*',
                     'fee-waiver-assignments.*',
@@ -528,6 +529,9 @@
 
 
                             {{-- Fee Assignments --}}
+                            @hasanyrole('Super Admin|Accounts|Accountant')
+                            <a href="{{ route('student-fee-overrides.index') }}" class="{{ request()->routeIs('student-fee-overrides.*') ? 'active' : '' }}">Student Fee Override</a>
+                            @endhasanyrole
 
                             @can('student-fee-assignment.view')
 

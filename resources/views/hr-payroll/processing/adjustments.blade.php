@@ -5,7 +5,7 @@
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger">{{ implode(' | ',$errors->all()) }}</div>@endif
 <div class="card mb-3"><div class="card-body">@if(\App\Support\HrAccess::routeAllowed('hr-payroll.processing.adjustments.save'))<form method="POST" action="{{ route('hr-payroll.processing.adjustments.save') }}" class="row g-2">@csrf
-<div class="col-md-3"><label>Employee</label><select name="user_id" class="form-select" required><option value="">Select</option>@foreach($staff as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
+<div class="col-md-3"><label>Employee</label><select name="employee_id" class="form-select" required><option value="">Select</option>@foreach($staff as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
 <div class="col-md-2"><label>Month</label><input type="month" name="pay_month" value="{{ $month }}" class="form-control" required></div>
 <div class="col-md-2"><label>Type</label><select name="type" class="form-select"><option value="earning">Earning</option><option value="deduction">Deduction</option></select></div>
 <div class="col-md-3"><label>Description</label><input name="label" class="form-control" required maxlength="150"></div>

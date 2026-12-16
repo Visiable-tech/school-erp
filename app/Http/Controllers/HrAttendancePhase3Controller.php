@@ -96,8 +96,8 @@ class HrAttendancePhase3Controller extends Controller {
  }
  public function paidDays(Request $r) {
   $school=$this->school($r);$month=$this->month((string)$r->input('month',date('Y-m')));
-  $staff=$this->staff($school);
-  $rows=DB::table('hr_employee_paid_day_overrides')->where('school_id',$school)->where('pay_month',$month)->get()->keyBy('user_id');
+  $staff=DB::table('erp_employees')->where('school_id',$school)->orderBy('name')->get(['id','name','employee_code','user_id']);
+  $rows=DB::table('hr_employee_paid_day_overrides')->where('school_id',$school)->where('pay_month',$month)->whereNotNull('employee_id')->get()->keyBy('employee_id');
   $run=DB::table('hr_payroll_runs')->where('school_id',$school)->where('pay_month',$month)->first();
   return view('hr-payroll.phase3.paid-days',compact('month','staff','rows','run'));
  }
@@ -107,11 +107,13 @@ class HrAttendancePhase3Controller extends Controller {
   $month=$this->month($d['month']);$start=$month.'-01';
   $end=Carbon::parse($start)->endOfMonth()->toDateString();
   $this->draftOnly($school,$month);
-  $staff=DB::table('hr_salary_profiles')->where('school_id',$school)->where('is_active',1)->pluck('user_id');
+  $staff=DB::table('hr_salary_profiles as p')->join('erp_employees as e',function($j){$j->on('e.id','=','p.employee_id')->on('e.school_id','=','p.school_id');})->where('p.school_id',$school)->where('p.is_active',1)->where('e.status','active')->where('e.skip_salary_generation',0)->where(fn($q)=>$q->whereNull('p.starts_on')->orWhere('p.starts_on','<=',$start))->select('e.id','e.user_id')->get();
   DB::transaction(function()use($school,$month,$start,$end,$staff,$d,$r){
    DB::table('schools')->where('id',$school)->lockForUpdate()->first();
    $this->draftOnly($school,$month);
-   foreach($staff as $userId){
+   foreach($staff as $employee){
+    $userId=$employee->user_id;
+    if(!$userId || !DB::table('users')->where('school_id',$school)->where('id',$userId)->exists()) continue;
     $records=DB::table('hr_daily_attendance as a')
      ->join('hr_attendance_statuses as s','s.id','=','a.attendance_status_id')
      ->where('a.school_id',$school)->where('a.user_id',$userId)
@@ -137,24 +139,24 @@ class HrAttendancePhase3Controller extends Controller {
     foreach($approvedDays as $day=>$_)if(!isset($seen[$day]))$units+=1.0;
     $paid=min((float)$d['working_days'],$units);
     DB::table('hr_employee_paid_day_overrides')->updateOrInsert(
-     ['school_id'=>$school,'user_id'=>$userId,'pay_month'=>$month],
+     ['school_id'=>$school,'employee_id'=>$employee->id,'pay_month'=>$month],
      ['paid_days'=>$paid,'set_by'=>$r->user()->id,
       'calculation_note'=>'Preliminary: attendance + approved leaves, capped at working days. Verify holidays, weekends, paid leave rules, and missing attendance manually.',
       'updated_at'=>now()]
     );
    }
   });
-  return back()->with('success','Preliminary paid days calculated. Review every employee before payroll generation.');
+  return back()->with('success','Preliminary paid days calculated for linked employees. Enter manual paid days for employees without logins before payroll generation.');
  }
  public function overridePaidDays(Request $r) {
   $school=$this->school($r);
-  $d=$r->validate(['user_id'=>['required','integer',Rule::exists('users','id')->where('school_id',$school)],
+  $d=$r->validate(['employee_id'=>['required','integer',Rule::exists('erp_employees','id')->where('school_id',$school)],
    'month'=>'required|date_format:Y-m','paid_days'=>'required|numeric|between:0,31',
    'working_days'=>'required|integer|between:1,31','calculation_note'=>'required|string|max:2000']);
   $this->draftOnly($school,$d['month']);
   abort_if((float)$d['paid_days']>(int)$d['working_days'],422,'Paid days exceed working days');
   DB::table('hr_employee_paid_day_overrides')->updateOrInsert(
-   ['school_id'=>$school,'user_id'=>$d['user_id'],'pay_month'=>$d['month']],
+   ['school_id'=>$school,'employee_id'=>$d['employee_id'],'pay_month'=>$d['month']],
    ['paid_days'=>$d['paid_days'],'set_by'=>$r->user()->id,'calculation_note'=>$d['calculation_note'],'updated_at'=>now()]
   );
   return back()->with('success','Paid days saved. Regenerate draft payroll to apply.');

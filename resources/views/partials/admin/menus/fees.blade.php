@@ -98,20 +98,6 @@
 
                 /*
                 |--------------------------------------------------------------------------
-                | Fee Collection
-                |--------------------------------------------------------------------------
-                */
-
-                $feeCollectionOpen = request()->routeIs(
-                    'fee-collections.*',
-                    'fee-receipts.*',
-                    'fee-refunds.*',
-                    'cheque-dd-details.*'
-                );
-
-
-                /*
-                |--------------------------------------------------------------------------
                 | Main Fee Management
                 |--------------------------------------------------------------------------
                 */
@@ -121,9 +107,7 @@
                     ||
                     $feeSetupOpen
                     ||
-                    $feeOptionalOpen
-                    ||
-                    $feeCollectionOpen;
+                    $feeOptionalOpen;
 
             @endphp
 
@@ -656,103 +640,6 @@
                     </div>
 
 
-                    {{-- =================================================
-                        FEE COLLECTION
-                    ================================================== --}}
-
-                    <a
-                        data-bs-toggle="collapse"
-                        href="#feeCollectionMenu"
-                        role="button"
-                        aria-expanded="{{ $feeCollectionOpen ? 'true' : 'false' }}"
-                        aria-controls="feeCollectionMenu"
-                        class="{{ $feeCollectionOpen ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-currency-rupee me-2"></i>
-
-                        <span class="flex-grow-1">
-                            Fee Collection
-                        </span>
-
-                        <i class="bi bi-chevron-down sidebar-arrow"></i>
-
-                    </a>
-
-
-                    <div
-                        class="collapse {{ $feeCollectionOpen ? 'show' : '' }}"
-                        id="feeCollectionMenu"
-                    >
-
-                        <div class="sidebar-submenu">
-
-
-                            {{-- Fee Receipts --}}
-
-                            @can('fee-collection.view')
-
-                                <a
-                                    href="{{ route('fee-receipts.create') }}"
-                                    class="{{
-                                        request()->routeIs(
-                                            'fee-receipts.*',
-                                            'fee-collections.*'
-                                        )
-                                        ? 'active'
-                                        : ''
-                                    }}"
-                                >
-                                    Fee Receipts
-                                </a>
-
-                            @endcan
-
-
-                            {{-- Refund --}}
-
-                            @can('fee-refund.view')
-
-                                <a
-                                    href="{{ route('fee-refunds.index') }}"
-                                    class="{{
-                                        request()->routeIs(
-                                            'fee-refunds.*'
-                                        )
-                                        ? 'active'
-                                        : ''
-                                    }}"
-                                >
-                                    Refund
-                                </a>
-
-                            @endcan
-
-
-                            {{-- Cheque / DD --}}
-
-                            @can('cheque-dd.view')
-
-                                <a
-                                    href="{{ route('cheque-dd-details.index') }}"
-                                    class="{{
-                                        request()->routeIs(
-                                            'cheque-dd-details.*'
-                                        )
-                                        ? 'active'
-                                        : ''
-                                    }}"
-                                >
-                                    Cheque/DD Detail
-                                </a>
-
-                            @endcan
-
-
-                        </div>
-
-                    </div>
-
                     @hasanyrole('Super Admin|Accounts')
                         @if(Route::has('online-fees.index'))
                             <a href="{{ route('online-fees.index') }}">
@@ -769,6 +656,111 @@
 
         @endcanany
 
+{{-- Fee Collection: independent top-level group --}}
+@canany(['fee-collection.view', 'fee-refund.view', 'cheque-dd.view'])
+    @php
+        $feeCollectionOpen = request()->routeIs(
+            'fee-collections.*',
+            'fee-receipts.*',
+            'fee-refunds.*',
+            'cheque-dd-details.*'
+        );
+    @endphp
+
+    {{-- =================================================
+        FEE COLLECTION
+    ================================================== --}}
+
+    <a
+        data-bs-toggle="collapse"
+        href="#feeCollectionMenu"
+        role="button"
+        aria-expanded="{{ $feeCollectionOpen ? 'true' : 'false' }}"
+        aria-controls="feeCollectionMenu"
+        class="{{ $feeCollectionOpen ? 'active' : '' }}"
+    >
+
+        <i class="bi bi-currency-rupee"></i>
+
+        <span class="flex-grow-1">
+            Fee Collection
+        </span>
+
+        <i class="bi bi-chevron-down sidebar-arrow"></i>
+
+    </a>
 
 
-        
+    <div
+        class="collapse {{ $feeCollectionOpen ? 'show' : '' }}"
+        id="feeCollectionMenu"
+    >
+
+        <div class="sidebar-submenu">
+
+
+            {{-- Fee Receipts --}}
+
+            @can('fee-collection.view')
+
+                <a
+                    href="{{ route('fee-receipts.index') }}"
+                    class="{{
+                        request()->routeIs(
+                            'fee-receipts.*',
+                            'fee-collections.*'
+                        )
+                        ? 'active'
+                        : ''
+                    }}"
+                >
+                    Fee Receipts
+                </a>
+
+            @endcan
+
+
+            {{-- Refund --}}
+
+            @can('fee-refund.view')
+
+                <a
+                    href="{{ route('fee-refunds.index') }}"
+                    class="{{
+                        request()->routeIs(
+                            'fee-refunds.*'
+                        )
+                        ? 'active'
+                        : ''
+                    }}"
+                >
+                    Refund
+                </a>
+
+            @endcan
+
+
+            {{-- Cheque / DD --}}
+
+            @can('cheque-dd.view')
+
+                <a
+                    href="{{ route('cheque-dd-details.index') }}"
+                    class="{{
+                        request()->routeIs(
+                            'cheque-dd-details.*'
+                        )
+                        ? 'active'
+                        : ''
+                    }}"
+                >
+                    Cheque/DD Detail
+                </a>
+
+            @endcan
+
+
+        </div>
+
+    </div>
+@endcanany

@@ -60,10 +60,22 @@ class DailyCashflowController extends Controller
         foreach($expenses as $x) {
             $push($x->payment_date,'Daily expense',$x->expense_head??'Not recorded',$x->payment_no??('Unnumbered #'.$x->id),$x->payment_mode,$x->amount,'expense');
         }
-        foreach(['account_vendor_payments'=>'Vendor payment','account_salary_payments'=>'Salary payment'] as $t=>$label) {
-            foreach($table($t)->whereBetween('payment_date',[$from,$to])->get(['id','payment_date','amount','payment_mode']) as $x) {
-                $push($x->payment_date,$label,'—',$x->id,$x->payment_mode,$x->amount,'expense');
-            }
+        // On-account/advance and invoice-linked vendor payments. LEFT JOIN retains
+        // cashflow even if vendor data is missing; school conditions prevent cross-school names.
+        $vendorPayments = DB::table('account_vendor_payments as p')
+            ->leftJoin('account_vendor_invoices as i',function($j){
+                $j->on('i.id','=','p.invoice_id')->on('i.school_id','=','p.school_id');
+            })
+            ->leftJoin('account_vendors as vendor',function($j){
+                $j->on('vendor.id','=',DB::raw('COALESCE(p.vendor_id, i.vendor_id)'))->on('vendor.school_id','=','p.school_id');
+            })
+            ->where('p.school_id',$s)->whereBetween('p.payment_date',[$from,$to])
+            ->get(['p.id','p.payment_date','p.amount','p.payment_no','p.payment_mode','vendor.name as vendor_name']);
+        foreach($vendorPayments as $x) {
+            $push($x->payment_date,'Vendor payment',$x->vendor_name??'Vendor not recorded',$x->payment_no??('Unnumbered #'.$x->id),$x->payment_mode,$x->amount,'expense');
+        }
+        foreach($table('account_salary_payments')->whereBetween('payment_date',[$from,$to])->get(['id','payment_date','amount','payment_mode']) as $x) {
+            $push($x->payment_date,'Salary payment','—',$x->id,$x->payment_mode,$x->amount,'expense');
         }
         foreach(\App\Services\AccountCashDocuments::postedReceipts($s,$from,$to)->get(['d.*']) as $x) {
             $label=['income'=>'Other income','capital'=>'Capital receipt','loan'=>'Loan receipt'][$x->classification];
@@ -81,7 +93,7 @@ class DailyCashflowController extends Controller
         $note='Operational cash-flow register, not a bank balance or accrual profit report. Posted fee receipts/refunds and recorded expense, vendor and salary payments are included. Manual unlinked receipt/payment journals are included; do not enter duplicate manual journals for operational payments. Other income, capital and loan receipts are separately labelled inflows; their posted reversals are outflows. Opening balances, contra transfers and other linked journals are excluded. Refund payment mode is unavailable. Cancelled receipts/refunds are excluded retrospectively. Component amounts are recorded allocations; transaction totals are unchanged.';
         if(($v['format']??'')==='xlsx') {
             $book=new Spreadsheet();$sheet=$book->getActiveSheet();
-            $sheet->fromArray(['Date','Category','Reference','Fee Component / Expense Head','Mode','Income','Outflow'],null,'A1');
+            $sheet->fromArray(['Date','Category','Reference','Fee Component / Expense Head / Vendor','Mode','Income','Outflow'],null,'A1');
             foreach($rows as $i=>$row) {
                 foreach(array_values($row) as $j=>$value) {
                     $cell=chr(65+$j).($i+2);

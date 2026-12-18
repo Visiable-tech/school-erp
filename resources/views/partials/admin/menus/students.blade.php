@@ -245,6 +245,16 @@
 
                 @endcan
 
+                @can('student.view')
+                    @if(\Illuminate\Support\Facades\Route::has('students.year-report'))
+                        <a href="{{ route('students.year-report') }}"
+                            class="{{ request()->routeIs('students.year-report') ? 'active' : '' }}">
+                            <i class="bi bi-calendar-range me-2"></i>
+                            Year-wise Student Report
+                        </a>
+                    @endif
+                @endcan
+
 
                 {{-- =====================================================
                     EDITABLE STUDENT LIST

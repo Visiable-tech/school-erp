@@ -1035,6 +1035,8 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:student.view')
         ->name('students.index');
 
+    require __DIR__.'/student_year_report.php';
+
     Route::get(
         '/student-management/get-sections',
         [StudentManagementController::class, 'getSections']

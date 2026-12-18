@@ -7,7 +7,7 @@
 <tr><th>Reference</th><td>{{ $row->reference }}</td></tr>
 <tr><th>Date</th><td>{{ $row->entry_date }}</td></tr>
 <tr><th>Account</th><td>{{ $row->account_name }}</td></tr>
-<tr><th>Category</th><td>{{ $row->category_name }} / {{ ucfirst($row->classification) }}</td></tr>
+<tr><th>Category</th><td>{{ $row->category_name }} / {{ $row->classification_name ?? (\App\Services\ReceiptClassification::TYPES[$row->classification] ?? ucfirst($row->classification)) }}</td></tr>
 <tr><th>Received from</th><td>{{ $row->received_from??'—' }}</td></tr>
 <tr><th>Mode / bank reference</th><td>{{ $row->mode??'—' }} / {{ $row->bank_reference??'—' }}</td></tr>
 <tr><th>Amount</th><td>₹{{ number_format($row->amount,2) }} {{ $row->side==='debit'?'Dr':'Cr' }}</td></tr>

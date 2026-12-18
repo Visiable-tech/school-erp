@@ -19,6 +19,9 @@ Route::post('/{id}/reverse',[\App\Http\Controllers\FundTransferController::class
 Route::middleware(['auth','permission:accounts.view','permission:accounts.ledger.view'])->prefix('accounts/cash-documents')->name('accounts.cash-documents.')->group(function(){
  Route::get('/opening',[\App\Http\Controllers\AccountCashDocumentController::class,'opening'])->name('opening');
  Route::get('/receipts',[\App\Http\Controllers\AccountCashDocumentController::class,'receipts'])->name('receipts');
+ Route::get('/classifications',[\App\Http\Controllers\ReceiptClassificationController::class,'index'])->name('classifications');
+ Route::post('/classifications',[\App\Http\Controllers\ReceiptClassificationController::class,'store'])->middleware('permission:accounts.ledger.create')->name('classifications.store');
+ Route::put('/classifications/{id}',[\App\Http\Controllers\ReceiptClassificationController::class,'update'])->whereNumber('id')->middleware('permission:accounts.ledger.create')->name('classifications.update');
  Route::post('/category',[\App\Http\Controllers\AccountCashDocumentController::class,'category'])->middleware('permission:accounts.ledger.create')->name('category');
  Route::post('/category/{id}',[\App\Http\Controllers\AccountCashDocumentController::class,'toggle'])->whereNumber('id')->middleware('permission:accounts.ledger.create')->name('category.toggle');
  Route::post('/entry/{kind}',[\App\Http\Controllers\AccountCashDocumentController::class,'store'])->whereIn('kind',['opening','receipt'])->middleware('permission:accounts.ledger.create')->name('store');

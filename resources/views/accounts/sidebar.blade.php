@@ -5,6 +5,7 @@
     $groups = [
         ['expenses','Income & Expenses','bi-receipt',[
             ['Other Income & Funding Receipts','accounts.cash-documents.receipts',[],'accounts.ledger.view'],
+            ['Receipt Classifications','accounts.cash-documents.classifications',[],'accounts.ledger.view'],
             ['Expense Register','accounts.expenses',[],null],
             ['Daily Income & Expense Register','accounts.daily-cashflow',[],'accounts.reports.view'],
             ['Expense Categories','accounts.categories',[],'accounts.category.manage'],

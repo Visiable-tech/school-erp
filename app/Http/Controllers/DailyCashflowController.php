@@ -17,8 +17,10 @@ class DailyCashflowController extends Controller
         abort_if($from>$to || \Carbon\Carbon::parse($from)->diffInDays($to)>366,422,'Choose a date range of at most 367 days.');
         $rows=collect();
         $table=fn($t)=>DB::table($t)->where('school_id',$s);
-        $push=function($date,$category,$component,$ref,$mode,$amount,$direction)use($rows) {
+        $push=function($date,$category,$component,$ref,$mode,$amount,$direction,$student=null)use($rows) {
             $rows->push(['date'=>$date,'category'=>$category,'reference'=>(string)$ref,
+                'student_name'=>$student->student_name??null,'admission_no'=>$student->admission_no??null,
+                'class_name'=>$student->class_name??null,'section_name'=>$student->section_name??null,
                 'component'=>$component,'mode'=>$mode??'Unknown',
                 'income'=>$direction==='income'?(float)$amount:0,
                 'expense'=>$direction==='expense'?(float)$amount:0]);
@@ -40,15 +42,40 @@ class DailyCashflowController extends Controller
                 return ($name && $name!=='-'?$name:'Unspecified component').' (₹'.number_format($i->component_amount,2).')';
             })->implode("; ");
         };
+        // Each receipt/refund carries its exact enrollment ID and academic year.
+        // Never substitute the current enrollment for an older or advance receipt.
+        // LEFT JOINs keep the financial row even if enrollment information is missing.
+        $studentTransactions=function($table,$date,$columns)use($s,$from,$to) {
+            return DB::table($table.' as p')
+                ->leftJoin('students as st',function($j){
+                    $j->on('st.id','=','p.student_id')->on('st.school_id','=','p.school_id');
+                })
+                ->leftJoin('student_enrollments as en',function($j){
+                    $j->on('en.id','=','p.student_enrollment_id')
+                        ->on('en.school_id','=','p.school_id')
+                        ->on('en.student_id','=','p.student_id')
+                        ->on('en.academic_year_id','=','p.academic_year_id');
+                })
+                ->leftJoin('school_classes as cl',function($j){
+                    $j->on('cl.id','=','en.school_class_id')->on('cl.school_id','=','en.school_id');
+                })
+                ->leftJoin('sections as sec',function($j){
+                    $j->on('sec.id','=','en.section_id')->on('sec.school_id','=','en.school_id')
+                        ->on('sec.academic_year_id','=','en.academic_year_id')
+                        ->on('sec.school_class_id','=','en.school_class_id');
+                })
+                ->where('p.school_id',$s)->where('p.status','posted')->whereBetween('p.'.$date,[$from,$to])
+                ->get(array_merge(array_map(fn($c)=>'p.'.$c,$columns),[
+                    'st.student_name','st.admission_no','cl.name as class_name','sec.name as section_name'
+                ]));
+        };
         $receiptComponents=$components('fee_collection_items','fee_collections','fee_collection_id','payment_date','amount');
-        foreach($table('fee_collections')->where('status','posted')->whereBetween('payment_date',[$from,$to])
-            ->get(['id','payment_date','total_amount','receipt_no','payment_mode']) as $x) {
-            $push($x->payment_date,'Student fees',$componentText($receiptComponents->get($x->id)),$x->receipt_no,$x->payment_mode,$x->total_amount,'income');
+        foreach($studentTransactions('fee_collections','payment_date',['id','payment_date','total_amount','receipt_no','payment_mode']) as $x) {
+            $push($x->payment_date,'Student fees',$componentText($receiptComponents->get($x->id)),$x->receipt_no,$x->payment_mode,$x->total_amount,'income',$x);
         }
         $refundComponents=$components('fee_refund_items','fee_refunds','fee_refund_id','refund_date','refund_amount');
-        foreach($table('fee_refunds')->where('status','posted')->whereBetween('refund_date',[$from,$to])
-            ->get(['id','refund_date','total_amount','refund_no']) as $x) {
-            $push($x->refund_date,'Fee refund',$componentText($refundComponents->get($x->id)),$x->refund_no,'Unknown',$x->total_amount,'expense');
+        foreach($studentTransactions('fee_refunds','refund_date',['id','refund_date','total_amount','refund_no']) as $x) {
+            $push($x->refund_date,'Fee refund',$componentText($refundComponents->get($x->id)),$x->refund_no,'Unknown',$x->total_amount,'expense',$x);
         }
 
         // LEFT JOIN preserves every recorded payment even if its category is missing.
@@ -88,23 +115,23 @@ class DailyCashflowController extends Controller
             $push($x->entry_date,'Manual journal: '.$x->description,'—','Journal #'.$x->id,$x->name,abs($n),$n>0?'income':'expense');
         }
         $modes=$rows->pluck('mode')->unique()->sort()->values();
-        $rows=$rows->filter(fn($x)=>(($v['type']??'all')==='all'||$x[$v['type']]>0)&& (empty($v['mode'])||$x['mode']===$v['mode']) && (empty($v['search'])||stripos($x['reference'].' '.$x['category'].' '.$x['component'],$v['search'])!==false))->sortByDesc('date')->values();
+        $rows=$rows->filter(fn($x)=>(($v['type']??'all')==='all'||$x[$v['type']]>0)&& (empty($v['mode'])||$x['mode']===$v['mode']) && (empty($v['search'])||stripos(implode(' ',[$x['reference'],$x['category'],$x['component'],$x['student_name'],$x['admission_no'],$x['class_name'],$x['section_name']]),$v['search'])!==false))->sortByDesc('date')->values();
         $income=round($rows->sum('income'),2);$expense=round($rows->sum('expense'),2);$days=$rows->groupBy('date')->map(fn($g)=>['income'=>$g->sum('income'),'expense'=>$g->sum('expense')]);
-        $note='Operational cash-flow register, not a bank balance or accrual profit report. Posted fee receipts/refunds and recorded expense, vendor and salary payments are included. Manual unlinked receipt/payment journals are included; do not enter duplicate manual journals for operational payments. Other income, capital and loan receipts are separately labelled inflows; their posted reversals are outflows. Opening balances, contra transfers and other linked journals are excluded. Refund payment mode is unavailable. Cancelled receipts/refunds are excluded retrospectively. Component amounts are recorded allocations; transaction totals are unchanged.';
+        $note='Operational cash-flow register, not a bank balance or accrual profit report. Posted fee receipts/refunds and recorded expense, vendor and salary payments are included. Manual unlinked receipt/payment journals are included; do not enter duplicate manual journals for operational payments. Other income, capital and loan receipts are separately labelled inflows; their posted reversals are outflows. Opening balances, contra transfers and other linked journals are excluded. Refund payment mode is unavailable. Cancelled receipts/refunds are excluded retrospectively. Component amounts are recorded allocations; transaction totals are unchanged. Student names and admission numbers use the student master; class/section come from the enrollment linked to each receipt or refund (not the current enrollment). Missing details are left blank.';
         if(($v['format']??'')==='xlsx') {
             $book=new Spreadsheet();$sheet=$book->getActiveSheet();
-            $sheet->fromArray(['Date','Category','Reference','Fee Component / Expense Head / Vendor','Mode','Income','Outflow'],null,'A1');
+            $sheet->fromArray(['Date','Category','Reference','Student Name','Admission No.','Class','Section','Fee Component / Expense Head / Vendor','Mode','Income','Outflow'],null,'A1');
             foreach($rows as $i=>$row) {
                 foreach(array_values($row) as $j=>$value) {
                     $cell=chr(65+$j).($i+2);
-                    if($j>=5)$sheet->setCellValue($cell,$value);
+                    if($j>=9)$sheet->setCellValue($cell,$value);
                     else $sheet->setCellValueExplicit($cell,(string)$value,DataType::TYPE_STRING);
                 }
             }
-            $sheet->fromArray(['Total','','','','',$income,$expense],null,'A'.($rows->count()+2));
-            $sheet->getStyle('A1:G1')->getFont()->setBold(true);$sheet->freezePane('A2');
-            foreach(range('A','G') as $c)$sheet->getColumnDimension($c)->setWidth($c==='D'?48:24);
-            $sheet->getStyle('D2:D'.max(2,$rows->count()+1))->getAlignment()->setWrapText(true);
+            $sheet->fromArray(['Total','','','','','','','','',$income,$expense],null,'A'.($rows->count()+2));
+            $sheet->getStyle('A1:K1')->getFont()->setBold(true);$sheet->freezePane('A2');
+            foreach(range('A','K') as $c)$sheet->getColumnDimension($c)->setWidth($c==='H'?48:($c==='D'?30:($c==='F'||$c==='G'?12:24)));
+            $sheet->getStyle('H2:H'.max(2,$rows->count()+1))->getAlignment()->setWrapText(true);
             $book->createSheet()->setCellValue('A1',$note);
             return response()->streamDownload(fn()=>(new Xlsx($book))->save('php://output'),'daily-cashflow-'.$to.'.xlsx',['Content-Type'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
         }

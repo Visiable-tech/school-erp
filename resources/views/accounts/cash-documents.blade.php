@@ -2,6 +2,7 @@
 @section('title',$kind==='opening'?'Opening Balances':'Other Receipts')
 @section('accounts_content')
 @php
+    $baseTypes = \App\Services\ReceiptClassification::TYPES;
     $isOpening = $kind === 'opening';
     $routeName = 'accounts.cash-documents.'.($isOpening?'opening':'receipts');
     $money = fn($v) => '₹'.number_format((float)$v,2);
@@ -13,6 +14,9 @@
     <div class="d-flex gap-2">
         <a class="btn btn-outline-secondary" href="{{ route('accounts.cash-documents.opening') }}">Opening Balances</a>
         <a class="btn btn-outline-secondary" href="{{ route('accounts.cash-documents.receipts') }}">Other Receipts</a>
+        @unless($isOpening)
+            <a class="btn btn-outline-primary" href="{{ route('accounts.cash-documents.classifications') }}">Manage Classifications</a>
+        @endunless
     </div>
 </div>
 @if(session('success'))
@@ -51,13 +55,17 @@
                 <form method="POST" action="{{ route('accounts.cash-documents.category') }}" class="row g-2 align-items-end">
                     @csrf
                     <div class="col-md-5"><label class="form-label">Category name</label><input class="form-control" name="name" required maxlength="150" placeholder="Bank Interest / Investor Contribution"></div>
-                    <div class="col-md-4"><label class="form-label">Classification</label><select class="form-select" name="classification" required><option value="income">Income</option><option value="capital">Capital / Equity</option><option value="loan">Loan / Liability</option></select></div>
+                    <div class="col-md-4"><label class="form-label">Classification</label><select class="form-select" name="classification_id" required><option value="">Select classification</option>
+                    @foreach($classifications as $classification)
+                        <option value="{{ $classification->id }}" @selected(old('classification_id')==$classification->id)>{{ $classification->name }}@if($classification->name!==$baseTypes[$classification->base_type]) — {{ $baseTypes[$classification->base_type] }}@endif</option>
+                    @endforeach
+                    </select></div>
                     <div class="col"><button class="btn btn-outline-primary">Add Category</button></div>
                 </form>
                 @if($categories->isNotEmpty())
                     <div class="table-responsive mt-3"><table class="table table-sm mb-0"><thead><tr><th>Category</th><th>Classification</th><th>Status</th><th>Action</th></tr></thead><tbody>
                     @foreach($categories as $c)
-                        <tr><td>{{ $c->name }}</td><td>{{ ucfirst($c->classification) }}</td><td>{{ $c->active?'Active':'Inactive' }}</td><td><form method="POST" action="{{ route('accounts.cash-documents.category.toggle',$c->id) }}">@csrf<input type="hidden" name="active" value="{{ $c->active?0:1 }}"><button class="btn btn-sm btn-outline-secondary">{{ $c->active?'Deactivate':'Activate' }}</button></form></td></tr>
+                        <tr><td>{{ $c->name }}</td><td>{{ $classificationNames->get($c->classification_id) ?? ($baseTypes[$c->classification] ?? $c->classification) }}</td><td>{{ $c->active?'Active':'Inactive' }}</td><td><form method="POST" action="{{ route('accounts.cash-documents.category.toggle',$c->id) }}">@csrf<input type="hidden" name="active" value="{{ $c->active?0:1 }}"><button class="btn btn-sm btn-outline-secondary">{{ $c->active?'Deactivate':'Activate' }}</button></form></td></tr>
                     @endforeach
                     </tbody></table></div>
                 @endif
@@ -73,7 +81,7 @@
                 <div class="col-md-3"><label class="form-label">{{ $isOpening?'Opening date':'Receipt date' }} *</label><input class="form-control" type="date" name="entry_date" value="{{ old('entry_date',$today) }}" max="{{ $today }}" required></div>
                 @unless($isOpening)
                     <div class="col-md-3"><label class="form-label">Academic year *</label><select class="form-select" name="academic_year_id" required><option value="">Select year</option>@foreach($years as $y)<option value="{{ $y->id }}" @selected(old('academic_year_id',$currentYear?->id)==$y->id)>{{ $y->name }}</option>@endforeach</select></div>
-                    <div class="col-md-3"><label class="form-label">Category *</label><select class="form-select" name="category_id" required><option value="">Select category</option>@foreach($categories->where('active',true) as $c)<option value="{{ $c->id }}" @selected(old('category_id')==$c->id)>{{ $c->name }} ({{ ucfirst($c->classification) }})</option>@endforeach</select></div>
+                    <div class="col-md-3"><label class="form-label">Category *</label><select class="form-select" name="category_id" required><option value="">Select category</option>@foreach($categories->where('active',true) as $c)<option value="{{ $c->id }}" @selected(old('category_id')==$c->id)>{{ $c->name }} ({{ $classificationNames->get($c->classification_id) ?? ($baseTypes[$c->classification] ?? $c->classification) }})</option>@endforeach</select></div>
                 @endunless
                 <div class="col-md-3"><label class="form-label">Cash / Bank account *</label><select class="form-select" name="account_id" required><option value="">Select account</option>@foreach($accounts as $a)<option value="{{ $a->id }}" @selected(old('account_id')==$a->id)>{{ $a->code }} — {{ $a->name }}</option>@endforeach</select></div>
                 <div class="col-md-3"><label class="form-label">Amount (₹) *</label><input class="form-control" type="number" min="0.01" max="9999999999.99" step="0.01" name="amount" value="{{ old('amount') }}" required></div>
@@ -100,7 +108,7 @@
             <tr>
                 <td>{{ $row->entry_date }}<br><strong>{{ $row->reference }}</strong>@if($row->reverses_id)<div class="small">Reversal of record #{{ $row->reverses_id }}</div>@endif</td>
                 <td>{{ $row->account_name }}</td>
-                <td>{{ $row->category_name }}<div class="small">{{ ucfirst($row->classification) }} {{ $row->received_from }}</div><div class="small text-muted">{{ $row->remarks }}</div></td>
+                <td>{{ $row->category_name }}<div class="small">{{ $row->classification_name ?? ($baseTypes[$row->classification] ?? ucfirst($row->classification)) }} {{ $row->received_from }}</div><div class="small text-muted">{{ $row->remarks }}</div></td>
                 <td>{{ $row->mode??'—' }}<div class="small">{{ $row->bank_reference }}</div></td>
                 <td class="text-end">{{ $money($row->amount) }} {{ $row->side==='debit'?'Dr':'Cr' }}</td>
                 <td><span class="badge bg-{{ $row->status==='posted'?'success':($row->status==='rejected'?'danger':'warning text-dark') }}">{{ ucfirst($row->status) }}</span>

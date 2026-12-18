@@ -4,6 +4,7 @@
     $reportKey = request('report', 'cashflow');
     $groups = [
         ['expenses','Income & Expenses','bi-receipt',[
+            ['Other Income & Funding Receipts','accounts.cash-documents.receipts',[],'accounts.ledger.view'],
             ['Expense Register','accounts.expenses',[],null],
             ['Daily Income & Expense Register','accounts.daily-cashflow',[],'accounts.reports.view'],
             ['Expense Categories','accounts.categories',[],'accounts.category.manage'],
@@ -22,6 +23,7 @@
             ['Pending Salaries',$reportRoute,['report'=>'salary'],'accounts.reports.view'],
         ]],
         ['ledger','Bank, Cash & Ledger','bi-bank',[
+            ['Opening Balances','accounts.cash-documents.opening',[],'accounts.ledger.view'],
             ['Chart of Accounts & Journal Entries','accounts.ledger.index',[],'accounts.ledger.view'],
             ['Cash Book',$reportRoute,['report'=>'cash'],'accounts.reports.view'],
             ['Fund Transfer / Contra Entry', 'accounts.transfers.index', [], 'accounts.ledger.view'],

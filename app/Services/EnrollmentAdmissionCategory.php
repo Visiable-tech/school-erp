@@ -5,9 +5,21 @@ use App\Models\AcademicYear;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use Illuminate\Support\Facades\DB;
+use Carbon\CarbonInterface;
 
 class EnrollmentAdmissionCategory
 {
+    /**
+     * Direct admission is also used for entering existing school records.
+     * Use the session's configured start date against today's school-local date,
+     * not admission_date (advance admission may occur in an earlier session).
+     */
+    public static function forDirectAdmission(AcademicYear $year, ?CarbonInterface $asOf = null): string
+    {
+        $today = ($asOf ?? now())->toDateString();
+        return $year->start_date->toDateString() > $today ? 'new' : 'existing';
+    }
+
     public static function resolve(StudentEnrollment $enrollment): ?string
     {
         $year = AcademicYear::where('school_id', $enrollment->school_id)
@@ -22,8 +34,11 @@ class EnrollmentAdmissionCategory
             ->where('e.student_id', $student->id)
             ->where('y.end_date', '<', $year->start_date->toDateString())->exists();
         if ($prior) return 'existing';
-        // Explicit new category is supplied only by the two admission workflows.
-        if (!$enrollment->exists && $enrollment->admission_category === 'new') return 'new';
+        // Admission and import controllers may provide a trusted explicit category
+        // for a newly created enrollment. Earlier enrollment still takes precedence.
+        if (!$enrollment->exists && in_array($enrollment->admission_category, ['new', 'existing'], true)) {
+            return $enrollment->admission_category;
+        }
         if ($student->admission_application_id && DB::table('admission_applications')
             ->where('id', $student->admission_application_id)
             ->where('school_id', $enrollment->school_id)

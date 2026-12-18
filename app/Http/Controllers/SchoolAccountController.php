@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BankMaster;
 use App\Models\SchoolAccount;
+use App\Services\SchoolBankLedger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -160,6 +161,8 @@ class SchoolAccountController extends Controller
                 $schoolId
             ) {
 
+                SchoolBankLedger::lockSchool($schoolId);
+
                 /*
                  * Only one default account
                  * per school.
@@ -177,7 +180,7 @@ class SchoolAccountController extends Controller
                     ]);
                 }
 
-                SchoolAccount::create([
+                $account = SchoolAccount::create([
                     'school_id' =>
                         $schoolId,
 
@@ -248,6 +251,7 @@ class SchoolAccountController extends Controller
                             'status'
                         ),
                 ]);
+                SchoolBankLedger::ensure($schoolId, $account->id);
             }
         );
 
@@ -336,6 +340,17 @@ class SchoolAccountController extends Controller
                 $schoolId,
                 $schoolAccount
             ) {
+                SchoolBankLedger::lockSchool($schoolId);
+                $schoolAccount->refresh();
+                $linked = DB::table('account_ledger_accounts')
+                    ->where('school_id', $schoolId)
+                    ->where('school_account_id', $schoolAccount->id)->exists();
+                if ($linked && ((int) $schoolAccount->bank_master_id !== (int) $validated['bank_master_id']
+                    || $schoolAccount->account_number !== trim($validated['account_number']))) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'account_number' => 'A linked bank account cannot be reassigned to another bank or account number. Deactivate it and create a new account, or request a reviewed correction.',
+                    ]);
+                }
 
                 if (
                     $request->boolean(
@@ -424,6 +439,7 @@ class SchoolAccountController extends Controller
                             'status'
                         ),
                 ]);
+                SchoolBankLedger::ensure($schoolId, $schoolAccount->id);
             }
         );
 
@@ -445,13 +461,17 @@ class SchoolAccountController extends Controller
             $schoolAccount
         );
 
-        /*
-         * Later:
-         * block deletion when account is used by
-         * fee receipts/refunds/payment records.
-         */
-
-        $schoolAccount->delete();
+        DB::transaction(function () use ($schoolAccount) {
+            $schoolId = (int) $schoolAccount->school_id;
+            SchoolBankLedger::lockSchool($schoolId);
+            if (DB::table('account_ledger_accounts')->where('school_id', $schoolId)
+                ->where('school_account_id', $schoolAccount->id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'account_number' => 'This account is linked to the ledger. Deactivate it instead of deleting it.',
+                ]);
+            }
+            $schoolAccount->delete();
+        });
 
         return redirect()
             ->route(

@@ -100,6 +100,7 @@
 
                         <option
                             value="{{ $year->id }}"
+                            data-admission-category="{{ $admissionCategories->get($year->id) }}"
                             @selected(
                                 old(
                                     'academic_year_id',
@@ -188,6 +189,21 @@
                     class="form-control"
                 >
 
+            </div>
+
+            <div class="col-md-3">
+                <label for="direct_admission_category" class="form-label">
+                    Admission Category
+                </label>
+                <input type="text"
+                       id="direct_admission_category"
+                       class="form-control bg-light"
+                       value="{{ ['new' => 'New Student', 'existing' => 'Existing Student'][$admissionCategories->get(old('academic_year_id', $currentAcademicYear?->id), '')] ?? 'Select Academic Year' }}"
+                       readonly
+                       aria-describedby="direct_admission_category_help">
+                <div class="form-text" id="direct_admission_category_help">
+                    Automatically determined by the selected session.
+                </div>
             </div>
 
         </div>
@@ -1034,6 +1050,17 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+
+    function showAdmissionCategory() {
+        const category = year.options[year.selectedIndex]?.dataset.admissionCategory;
+        const field = document.getElementById('direct_admission_category');
+        field.value = category === 'new' ? 'New Student'
+            : category === 'existing' ? 'Existing Student'
+            : 'Select Academic Year';
+    }
+
+    year.addEventListener('change', showAdmissionCategory);
+    showAdmissionCategory();
 
     year.addEventListener('change', loadSections);
 

@@ -8,6 +8,7 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
+use App\Services\EnrollmentAdmissionCategory;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,10 +39,16 @@ class DirectStudentAdmissionController extends Controller
             ->where('is_current', 1)
             ->first();
 
+        $asOf = now();
+        $admissionCategories = $academicYears->mapWithKeys(fn ($year) => [
+            $year->id => EnrollmentAdmissionCategory::forDirectAdmission($year, $asOf),
+        ]);
+
         return view('students.create', compact(
             'academicYears',
             'classes',
-            'currentAcademicYear'
+            'currentAcademicYear',
+            'admissionCategories'
         ));
     }
 
@@ -244,6 +251,14 @@ class DirectStudentAdmissionController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $selectedYear = AcademicYear::where('school_id', $schoolId)
+                ->where('status', 1)
+                ->whereKey($validated['academic_year_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $admissionCategory = EnrollmentAdmissionCategory::forDirectAdmission($selectedYear);
+
             $lockedSection = Section::whereKey($section->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -361,7 +376,7 @@ class DirectStudentAdmissionController extends Controller
 
 
             StudentEnrollment::create([
-                    'admission_category' => 'new',
+                'admission_category' => $admissionCategory,
 
                 'school_id' => $schoolId,
 

@@ -78,12 +78,15 @@ class FrontOfficeController extends Controller {
   $appointments=$workQuery('appointments')->orderBy('record_date')->orderBy('record_time')->orderBy('id')->limit(5)->get();
   $communications=$workQuery('communications')->orderByDesc('record_date')->orderByDesc('id')->limit(5)->get();
   // Assignment is free-text in the existing reception registers, not a department foreign key.
-  $pendingOwners=DB::table('front_office_work_items')->where('school_id',$school)->whereBetween('record_date',[$from,$to])
+  // Strict SQL: group only by a materialized output column, not a nested expression on assigned_to.
+  $pendingOwnerRows=DB::table('front_office_work_items')->where('school_id',$school)->whereBetween('record_date',[$from,$to])
    ->where(function($q){
     $q->where(function($q){$q->where('kind','complaints')->whereIn('status',FrontOfficeWorkflows::KINDS['complaints']['open']);})
       ->orWhere(function($q){$q->where('kind','helpdesk')->whereIn('status',FrontOfficeWorkflows::KINDS['helpdesk']['open']);});
-   })->selectRaw("COALESCE(NULLIF(TRIM(assigned_to), ''), 'Unassigned') AS owner, COUNT(*) AS total")
-   ->groupByRaw("COALESCE(NULLIF(TRIM(assigned_to), ''), 'Unassigned')")->orderByDesc('total')->orderBy('owner')->limit(5)->get();
+   })->selectRaw("COALESCE(NULLIF(TRIM(assigned_to), ''), 'Unassigned') AS owner");
+  $pendingOwners=DB::query()->fromSub($pendingOwnerRows,'pending_owner_rows')
+   ->select('pending_owner_rows.owner')->selectRaw('COUNT(*) AS total')
+   ->groupBy('pending_owner_rows.owner')->orderByDesc('total')->orderBy('pending_owner_rows.owner')->limit(5)->get();
   return view('front-office.dashboard',compact('today','from','to','years','yearId','year','entries','people','parents','open','categories','recent','days','monthly','trendFrom','workflowSummary','incomingCalls','issueCounts','recentCalls','recentMaterials','appointments','communications','pendingOwners'));
  }
  public function index(Request $r){
